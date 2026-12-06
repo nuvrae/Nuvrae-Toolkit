@@ -11,8 +11,8 @@ extends Node
 # ==========================================
 
 # ========== OVERVIEW ================
-## ANIMATION SYSTEM:
-## - The Animation System is an autoload that serves as the Toolkit's centralized animation playback
+## TOOLKIT ANIMATOR:
+## - The Animator is an autoload that serves as the Toolkit's centralized animation playback
 ## manager, designed to simplify animation execution through data-driven definitions,
 ## eliminating the need for individual systems to manage their own animation logic.
 ## - It manages animation execution, sequencing, and playback internally.
@@ -20,7 +20,6 @@ extends Node
 
 # ========= USAGE ============
 ## USAGE:
-# - The Animation System is designed to be accessed globally through the Toolkit.
 # - Animation playback is managed through data-driven timelines, consisting
 # of keyframes that define execution types, animation presets, and their associated parameters.
 # - Animations can be executed using either an AnimationData resource or a raw
@@ -32,17 +31,17 @@ extends Node
 
 ## BASIC EXAMPLE:
 ## - Play an animation using a raw animation timeline:
-# AnimationSystem.play_animation(animation_timeline)
+# ToolkitAnimator.play_animation(animation_timeline)
 ## - Play an animation using an AnimationData resource:
-# AnimationSystem.play_animation(preload("res://animations/example.tres"))
+# ToolkitAnimator.play_animation(preload("res://animations/example.tres"))
 ## - Assign a unique playback ID to an animation:
-# AnimationSystem.play_animation(animation_timeline, "intro_animation")
+# ToolkitAnimator.play_animation(animation_timeline, "intro_animation")
 ## - Play an animation a specified number of times:
-# AnimationSystem.play_animation(animation_timeline, "loop_animation", 3)
+# ToolkitAnimator.play_animation(animation_timeline, "loop_animation", 3)
 ## - Play an animation indefinitely:
-# AnimationSystem.play_animation(animation_timeline, "idle_animation", -1)
+# ToolkitAnimator.play_animation(animation_timeline, "idle_animation", -1)
 ## - Assign a default target node to the animation:
-# AnimationSystem.play_animation(animation_timeline, "ui_animation", 1, $Control)
+# ToolkitAnimator.play_animation(animation_timeline, "ui_animation", 1, $Control)
 
 ## ANIMATION TIMELINE STRUCTURE:
 ## - An animation timeline consists of an Array of Dictionaries, with each
@@ -134,9 +133,9 @@ extends Node
 
 ## ANIMATION PLAYBACK CONTROL:
 ## - Stop an active animation using its playback ID:
-# AnimationSystem.stop_animation("intro_animation")
+# ToolkitAnimator.stop_animation("intro_animation")
 ## - Toggle an active animation between playing and paused:
-# var playback_state = AnimationSystem.toggle_playback("idle_animation")
+# var playback_state = ToolkitAnimator.toggle_playback("idle_animation")
 ## - The returned playback state indicates the resulting state of the animation:
 # ("playing" or "paused")
 ## - Playback IDs can be used to independently control multiple active animations.
@@ -845,7 +844,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 	
 	# Automatically remove the temporary path instance once the animation finishes
 	await tween.finished
-	path_instance.queue_free
+	path_instance.queue_free()
 ## PRESET: CHANGE PROPERTY
 ## Gradually change the target node's specific property's value into a specified value.
 ##
@@ -927,7 +926,7 @@ func play_animation(
 	var timeline: Variant
 	if animation is Array:
 		timeline = animation
-	elif animation is AnimationData:
+	elif animation is AnimatorData:
 		timeline = animation.timeline
 	
 	# Check whether the received animation is a valid animation timeline

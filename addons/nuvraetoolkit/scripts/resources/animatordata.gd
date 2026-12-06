@@ -1,5 +1,5 @@
 extends Resource
-class_name AnimationData
+class_name AnimatorData
 
 # ========== OVERVIEW ==============
 ## Defines an animation's complete timeline within a single .tres resource.

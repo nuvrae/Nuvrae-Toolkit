@@ -6,9 +6,9 @@ extends EditorPlugin
 ## Stores the toolkit's registered autoload scripts, using their singleton names as keys
 ## and their script references as values
 var script_registry: Dictionary = {
-	"AudioSystem": "res://addons/nuvraetoolkit/scripts/audiosystem.gd",
-	"AnimationSystem": "res://addons/nuvraetoolkit/scripts/animationsystem.gd",
-	"Utilities": "res://addons/nuvraetoolkit/scripts/utilities.gd",
+	"ToolkitAudio": "res://addons/nuvraetoolkit/scripts/toolkitaudio.gd",
+	"ToolkitAnimator": "res://addons/nuvraetoolkit/scripts/toolkitanimator.gd",
+	"ToolkitUtilities": "res://addons/nuvraetoolkit/scripts/toolkitutilities.gd",
 }
 # =================================
 

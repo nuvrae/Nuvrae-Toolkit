@@ -13,9 +13,9 @@ extends Node
 # =======================================
 
 # ========= OVERVIEW ============
-## AUDIOSYSTEM:
-## - The Audio System serves as the Toolkit's centralized audio playback
-## manager, designed to simplify audio management and eliminate the
+## TOOLKIT AUDIO:
+## - This serves as the Toolkit's centralized audio playback manager, 
+## designed to simplify audio management and eliminate the
 ## repetitive handling of individual AudioStreamPlayer nodes.
 ## - It provides globally accessible audio channels, organized into
 ## dedicated Audio Groups, allowing any game system to easily access
@@ -24,7 +24,6 @@ extends Node
 
 # ========= USAGE ============
 ## USAGE:
-# - The Audio System is designed to be accessed globally through the Toolkit.
 # - Audio playback is managed through predefined Audio Groups, each containing
 # a configurable number of audio channels.
 # - To play audio, provide an audio source, the target Audio Group, and the
@@ -32,15 +31,15 @@ extends Node
 
 ## BASIC EXAMPLE:
 ## - Play an audio source through the first music channel:
-#  AudioSystem.play_on_channel(preload("res://audio/theme.ogg"), "music", 0)
+#  ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music", 0)
 ## - Play an audio source with a pitch level of 2.0:
-# AudioSystem.play_on_channel(preload("res://audio/theme.ogg"), "music", 0, 2.0)
+# ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music", 0, 2.0)
 ## - Stop playback from the first music channel:
-#  AudioSystem.stop_channel_playback("music", 0)
+#  ToolkitAudio.stop_channel_playback("music", 0)
 ## - Change the volume of the first music channel:
-# AudioSystem.change_channel_volume("music", 0, 0.5)
+# ToolkitAudio.change_channel_volume("music", 0, 0.5)
 ## - Retrieve the playback progress of the first music channel:
-# var progress = AudioSystem.get_playback_progress("music", 0)
+# var progress = ToolkitAudio.get_playback_progress("music", 0)
 
 ## IMPORTANT:
 # - Audio Groups and their channel counts are defined through the system's

@@ -7,8 +7,8 @@ extends Node
 # ========================================
 
 # ========= OVERVIEW ============
-## UTILITIES:
-## - The Utilities System serves as the Toolkit's centralized collection of
+## TOOLKIT UTILITIES:
+## - This serves as the Toolkit's centralized collection of
 ## reusable utility functions, designed to simplify common operations and
 ## eliminate repetitive logic across the game.
 ## - It provides commonly used operations for file management, data handling,
@@ -18,38 +18,34 @@ extends Node
 # ===============================
 
 # ========= USAGE ============
-## USAGE:
-# - The Utilities System is designed to be accessed globally through the
-# Toolkit, allowing any game system to use its functions.
-
 ## BASIC EXAMPLES:
 ## DIRECTORY MANAGEMENT:
 ## - Retrieve all files within a directory:
-# var files = Utilities.get_files_on_dir("res://assets")
+# var files = ToolkitUtilities.get_files_on_dir("res://assets")
 ## - Retrieve all PNG files within a directory:
-# var images = Utilities.get_files_on_dir("res://assets", ["png"])
+# var images = ToolkitUtilities.get_files_on_dir("res://assets", ["png"])
 ## - Retrieve all files within a directory and its nested subdirectories:
-# var files = Utilities.get_files_on_dir_recursive("res://assets")
+# var files = ToolkitUtilities.get_files_on_dir_recursive("res://assets")
 ## - Ensure that a directory exists, creating it if necessary:
-# Utilities.ensure_dir_exists("user://saves")
+# ToolkitUtilities.ensure_dir_exists("user://saves")
 
 ## DATA HANDLING:
 ## - Load a JSON file and expect its contents to be a Dictionary:
-# var data = Utilities.load_json("user://settings.json", TYPE_DICTIONARY)
+# var data = ToolkitUtilities.load_json("user://settings.json", TYPE_DICTIONARY)
 ## - Load a JSON file and expect its contents to be an Array:
-# var data = Utilities.load_json("user://maps.json", TYPE_ARRAY)
+# var data = ToolkitUtilities.load_json("user://maps.json", TYPE_ARRAY)
 ## - Save a Dictionary as a JSON file:
-# Utilities.save_json({"volume": 0.5, "fullscreen": true}, "user://settings.json")
+# ToolkitUtilities.save_json({"volume": 0.5, "fullscreen": true}, "user://settings.json")
 
 ## PROPERTY INSPECTION:
 ## - Check whether a node exposes a specified property:
-# var has_modulate = Utilities.has_property(target_node, "modulate")
+# var has_modulate = ToolkitUtilities.has_property(target_node, "modulate")
 
 ## RESOURCE LOADING:
 ## - Load an OGG audio file:
-# var audio = Utilities.load_audio("res://audio/theme.ogg")
+# var audio = ToolkitUtilities.load_audio("res://audio/theme.ogg")
 ## - Load an audio file with built-in looping enabled:
-# var audio = Utilities.load_audio("res://audio/theme.ogg", true)
+# var audio = ToolkitUtilities.load_audio("res://audio/theme.ogg", true)
 
 ## IMPORTANT:
 # - Directory scanning functions return an empty Array if the specified
