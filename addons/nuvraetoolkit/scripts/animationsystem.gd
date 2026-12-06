@@ -165,6 +165,7 @@ extends Node
 # - All animation keyframes must contain a valid `type` and a `params` Dictionary.
 # - Keyframes that aren't delay operations must also specify a valid `preset`.
 # - A delay keyframe does not require a preset.
+# - The first keyframe must be a `sequential` for it to fire.
 # - Required preset parameters are validated when their respective operations execute.
 # - The system validates timeline structure and registered animation types and presets
 # before attempting playback, but this does not guarantee that every preset parameter
@@ -267,8 +268,8 @@ var active_animations: Dictionary = {}
 ## - target_node: The node that will be animated.
 ## - target_position: The destination position (Vector2).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ## 
 ## (Operation Function)
 func _preset_move(tween: Tween, params: Dictionary, original_property_value):
@@ -299,8 +300,8 @@ func _preset_move(tween: Tween, params: Dictionary, original_property_value):
 ## - distance: The positional offset applied to the target node (float).
 ## - direction: The direction which the node slides out to (Vector2).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_slide(tween: Tween, params: Dictionary, original_property_value):
@@ -338,10 +339,10 @@ func _preset_slide(tween: Tween, params: Dictionary, original_property_value):
 ## - target_value: The value added to the property's original value to determine the final nudged value.
 ## - nudge_duration: How long the nudge animation takes.
 ## - return_duration: How long the return animation takes.
-## - nudge_trans: The transition type used for the nudge animation.
-## - nudge_ease: The easing mode used for the nudge animation.
-## - return_trans: The transition type used for the return animation.
-## - return_ease: The easing mode used for the return animation.
+## - nudge_trans: The transition type used for the nudge animation. (Tween.TransitionType)
+## - nudge_ease: The easing mode used for the nudge animation. (Tween.EasingType)
+## - return_trans: The transition type used for the return animation. (Tween.TransitionType)
+## - return_ease: The easing mode used for the return animation. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_nudge(tween: Tween, params: Dictionary, original_property_value):
@@ -396,8 +397,8 @@ func _preset_nudge(tween: Tween, params: Dictionary, original_property_value):
 ## - target_node: The node that will be animated.
 ## - target_scale: The destination scale (Vector2).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_scale(tween: Tween, params: Dictionary, original_property_value):
@@ -427,8 +428,8 @@ func _preset_scale(tween: Tween, params: Dictionary, original_property_value):
 ## - target_angle: The destination rotation angle in degrees (float).
 ## - rotation_direction: The direction of rotation (clockwise or counterclockwise).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_rotate(tween: Tween, params: Dictionary, original_property_value):
@@ -473,8 +474,8 @@ func _preset_rotate(tween: Tween, params: Dictionary, original_property_value):
 ## - target_node: The node that will be animated.
 ## - target_opacity: The target opacity value (float, 0.0–1.0).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_fade(tween: Tween, params: Dictionary, original_property_value):
@@ -506,8 +507,8 @@ func _preset_fade(tween: Tween, params: Dictionary, original_property_value):
 ## - orbit_angle: The initial angle of the orbit in degrees (float).
 ## - rotation_speed_deg: The angular rotation speed in degrees per second (float).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_orbit(tween: Tween, params: Dictionary, original_property_value):
@@ -555,11 +556,11 @@ func _preset_orbit(tween: Tween, params: Dictionary, original_property_value):
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
 ## - target_property: The property that will receive the shaking effect. (NodePath)
-## - intensity: The maximum positional offset applied during the shake (float).
+## - intensity: The maximum offset applied during the shake (float, int).
 ## - frequency: How frequent the shake actually happens (float, Hz).
 ## - duration: The animation duration in seconds.
-## - decay_trans: The transition type applied to the decay.
-## - decay_ease: The ease type applied to the decay.
+## - decay_trans: The transition type applied to the decay. (Tween.TransitionType)
+## - decay_ease: The ease type applied to the decay. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
@@ -669,8 +670,12 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "frequency", "amplitude", 
-		"start_phase", "duration",
+		"duration",
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"start_phase": 0.0
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -678,6 +683,11 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the current value of the specified property to validate its data type
 	var target_property = params["target_node"].get_indexed(params["target_property"])
@@ -728,8 +738,8 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 ## - wrap_around: Determines whether reaching the end of the path wraps the
 ## target node back to its beginning instead of stopping at the endpoint. (bool)
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_follow_path(tween: Tween, params: Dictionary, original_property_value):
@@ -844,8 +854,8 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 ## - target_property: The property that will be modified (NodePath).
 ## - target_value: The target value (Variant).
 ## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween.
-## - ease: The easing mode used by the tween.
+## - trans: The transition type used by the tween. (Tween.TransitionType)
+## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_change_property(tween: Tween, params: Dictionary, original_property_value):
