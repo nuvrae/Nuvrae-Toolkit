@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 
-# ========== SCRIPT REGISTRY ==============
+# ========== SCRIPT REGISTRY =============
 ## SCRIPT REGISTRY:
 ## Stores the toolkit's registered autoload scripts, using their singleton names as keys
 ## and their script references as values
@@ -10,7 +10,7 @@ var script_registry: Dictionary = {
 	"AnimationSystem": "res://addons/nuvraetoolkit/scripts/animationsystem.gd",
 	"Utilities": "res://addons/nuvraetoolkit/scripts/utilities.gd",
 }
-# ==================================
+# =================================
 
 # ========== FUNCTIONS =============
 # GENERAL FUNCTIONS:
