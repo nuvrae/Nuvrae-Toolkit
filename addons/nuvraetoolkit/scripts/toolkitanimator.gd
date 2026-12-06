@@ -5,9 +5,10 @@ extends Node
 ## 2. USAGE
 ## 3. REGISTRY
 ## 4. ACTIVE ANIMATIONS
-## 5. PRESET FUNCTIONS
-## 6. ANIMATION PLAYBACK
-## 7. HELPERS
+## 5. BUILDER
+## 6. PRESET FUNCTIONS
+## 7. ANIMATION PLAYBACK
+## 8. HELPERS
 # ==========================================
 
 # ========== OVERVIEW ================
@@ -19,12 +20,18 @@ extends Node
 # ====================================
 
 
+
 # ========= USAGE ============
 ## USAGE:
 # - Animation playback is managed through data-driven timelines, consisting
 # of keyframes that define execution types, animation presets, and their associated parameters.
 # - Animations can be executed using either an AnimatorData resource or a raw
 # animation timeline through `play_animation()`.
+# - Animation keyframes and timelines can be constructed in two different ways:
+# manually through Dictionaries and Arrays, or programmatically through
+# the Animation Builders.
+# - Both construction methods produce the same underlying animation data
+# structure and are fully compatible with the Animation System.
 # - Each active animation is assigned a unique playback ID, allowing individual
 # animations to be tracked and controlled independently.
 # - The Animation System internally handles target resolution, property tracking,
@@ -65,6 +72,121 @@ extends Node
 ## - Each preset has its own required parameters and may have additional optional parameters.
 ## Ensure all required parameters are provided before playback.
 
+## ANIMATION CONSTRUCTION:
+## - Animation keyframes and timelines can be constructed using either of
+## the following methods:
+## 1. Manual Construction:
+##    - Keyframes can be manually defined using Dictionaries containing
+##    their execution type, preset name, and associated parameters.
+##    - Multiple keyframes can be combined into an Array to create an
+##    animation timeline.
+##    - This method provides direct control over the underlying animation
+##    data structure and allows users to define custom keyframes.
+## 2. Builder Construction:
+##    - Keyframes can also be generated programmatically through the
+##    Animation Builders exposed by `ToolkitAnimator.Builders`.
+##    - Each builder corresponds to a registered animation preset and
+##    provides a convenient function for constructing its animation keyframe.
+##    - Builders automatically organize the supplied arguments into the
+##    required Dictionary structure, eliminating the need to manually
+##    construct animation parameters.
+##    - Generated keyframes can be combined into an Array to construct
+##    complete animation timelines.
+## - Both methods generate compatible animation data and can be freely
+## combined within the same timeline.
+## - Neither construction method executes animations directly.
+## All generated or manually constructed timelines must still be passed
+## to `play_animation()` for playback.
+
+## MANUAL KEYFRAME CONSTRUCTION:
+## - Manually construct an animation keyframe using a Dictionary:
+# var move_keyframe = {
+#     "type": "sequential",
+#     "preset": "move",
+#     "params": {
+#         "target_node": $Control,
+#         "target_position": Vector2(500, 300),
+#         "duration": 1.0,
+#         "trans": Tween.TRANS_CUBIC,
+#         "ease": Tween.EASE_OUT
+#     }
+# }
+## - Combine manually constructed keyframes into an animation timeline:
+# var animation_timeline = [
+#     move_keyframe,
+#     {
+#         "type": "parallel",
+#         "preset": "scale",
+#         "params": {
+#             "target_node": $Control,
+#             "target_scale": Vector2(2, 2),
+#             "duration": 0.5,
+#             "trans": Tween.TRANS_BACK,
+#             "ease": Tween.EASE_OUT
+#         }
+#     }
+# ]
+## - This approach allows complete control over the structure and
+## parameters of each animation keyframe.
+
+## BUILDER KEYFRAME CONSTRUCTION:
+## - Animation keyframes can alternatively be generated using the
+## static builder functions exposed through `ToolkitAnimator.Builders`.
+## - Each builder accepts the parameters associated with its corresponding
+## preset and automatically constructs a compatible keyframe Dictionary.
+## - The execution type can be specified through the builder's first argument.
+## - Remaining arguments correspond to the parameters of the selected preset.
+## - Parameters with default values can be omitted when their defaults
+## are suitable for the desired animation.
+## - Builders return Dictionary instances and do not execute animations.
+## - Example: Generate a movement keyframe using the move builder:
+# var move_keyframe = ToolkitAnimator.Builders.move(
+#     "sequential",
+#     $Control,
+#     Vector2(500, 300),
+#     1.0,
+#     Tween.TRANS_CUBIC,
+#     Tween.EASE_OUT
+# )
+## - Example: Generate a scale keyframe using the scale builder:
+# var scale_keyframe = ToolkitAnimator.Builders.scale(
+#     "parallel",
+#     $Control,
+#     Vector2(2, 2),
+#     0.5,
+#     Tween.TRANS_BACK,
+#     Tween.EASE_OUT
+# )
+## - Combine builder-generated keyframes into an animation timeline:
+# var animation_timeline = [
+#     move_keyframe,
+#     scale_keyframe
+# ]
+## - The resulting timeline can be played through the regular
+## `play_animation()` function without any additional conversion.
+
+## BUILDER TIMELINE CONSTRUCTION:
+## - Multiple builder functions can also be called directly when defining
+## an animation timeline.
+## - This allows complete timelines to be constructed without manually
+## declaring intermediate keyframe Dictionaries.
+## - Example:
+# var animation_timeline = [
+#     ToolkitAnimator.Builders.move(
+#         "sequential", $Control, Vector2(500, 300), 1.0
+#     ),
+#     ToolkitAnimator.Builders.scale(
+#         "parallel", $Control, Vector2(2, 2), 0.5
+#     ),
+#     ToolkitAnimator.Builders.fade(
+#         "sequential", $Control, 0.0, 0.5
+#     )
+# ]
+## - Builder-generated keyframes can also be combined with manually
+## constructed keyframes within the same animation timeline.
+## - This provides flexibility when using the convenience of builders
+## alongside the direct control of manual construction.
+
 ## ANIMATION TYPES:
 ## - `sequential`: Appends the next animation operation after the previous one finishes.
 ## - `parallel`: Executes the next animation operation alongside the current parallel operation.
@@ -103,11 +225,14 @@ extends Node
 ## or a target property, as their operations are not bound to a node property.
 
 ## ANIMATION PRESETS:
-## - Supported presets include `move`, `nudge`, `scale`, `rotate`,
+## - Supported presets include `move`, `slide`, `nudge`, `scale`, `rotate`,
 ## `fade`, `orbit`, `shake`, `wave`, `follow_path`, `change_property`, and `emit`.
 ## - Every preset defines its own operation and required parameters.
 ## - Presets are resolved through the preset registry, allowing their
 ## implementations and target property behaviors to be managed centrally.
+## - Each preset has a corresponding builder function accessible through
+## `ToolkitAnimator.Builders`, allowing its keyframe to be constructed
+## programmatically without manually defining its Dictionary structure.
 
 ## PLAYBACK ID MANAGEMENT:
 ## - Every animation receives a unique playback ID upon execution.
@@ -142,7 +267,7 @@ extends Node
 # var playback_state = ToolkitAnimator.toggle_playback("idle_animation")
 ## - The returned playback state indicates the resulting state of the animation:
 # ("playing" or "paused")
-## - Playback IDs can be used to independently control multiple active animations.
+## - Playback IDs can be used to independently control multiple animations.
 ## - Pausing an animation preserves its current playback progress, allowing
 ## it to resume from where it was paused.
 ## - Stopping an animation immediately terminates its associated Tween instance.
@@ -196,8 +321,9 @@ extends Node
 # target property tracking and restoration.
 # - Animation properties are captured when their respective keyframes are initialized,
 # ensuring their original values are preserved before animation playback begins.
-# - Relative presets interpret their target values as offsets rather than
-# absolute destinations. This applies to `move`, and `nudge` only however.
+# - `nudge` and `slide` moves the node relative to its current position.
+# - `move` transitions the target node towards an explicitly specified
+# absolute position.
 # - `orbit` calculates its target position from the specified center point,
 # radius, and orbit angle rather than applying a relative positional offset.
 # ==============================================
@@ -209,6 +335,10 @@ extends Node
 var preset_registry: Dictionary = {
 	"move": {
 		"callable": _preset_move,
+		"target_property": "position"
+	},
+	"slide": {
+		"callable": _preset_slide,
 		"target_property": "position"
 	},
 	"nudge": {
@@ -266,6 +396,11 @@ var type_registry: Dictionary = {
 var active_animations: Dictionary = {}
 # =========================================
 
+# =========== BUILDER ===============
+## The animation builder is used to simplify construction of keyframes.
+const Builder = preload("res://addons/nuvraetoolkit/scripts/resources/animationbuilder.gd")
+# ===================================
+
 # ========== PRESET FUNCTIONS ============
 #region PRESET FUNCTIONS
 ## PRESET: MOVE
@@ -281,7 +416,12 @@ var active_animations: Dictionary = {}
 ## (Operation Function)
 func _preset_move(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
-	var required_parameters = ["target_position", "duration", "trans", "ease"]
+	var required_parameters = ["target_position", "duration"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -291,11 +431,59 @@ func _preset_move(tween: Tween, params: Dictionary):
 			% parameter)
 			return
 	
-	# Execute the animation relative to the target node's current position
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
+	
+	# Execute the animation
 	tween.tween_property(
 		params["target_node"], 
 		"position", 
 		params["target_position"], 
+		params["duration"]
+	).set_trans(params["trans"]).set_ease(params["ease"])
+## PRESET: SLIDE
+## Slides the target node from its original position to a specified distance.
+##
+## PARAMETERS:
+## - target_node: The node that will be animated.
+## - distance: The positional offset applied to the target node (float).
+## - direction: The direction which the node slides out to (Vector2).
+## - duration: The animation duration in seconds.
+## - trans: The transition type used by the tween.
+## - ease: The easing mode used by the tween.
+##
+## (Operation Function)
+func _preset_slide(tween: Tween, params: Dictionary):
+	# Define the parameters required for the animation to execute
+	var required_parameters = ["distance", "direction", "duration"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
+	
+	# Validate that all required parameters have been provided
+	for parameter in required_parameters:
+		if parameter not in params:
+			push_error("It appears that a required parameter is missing!
+			Please check if you've defined '%s' correctly!" % parameter)
+			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
+	
+	# Calculate the positional offset based on the specified direction and distance
+	var slide_offset: Vector2 = params["direction"] * params["distance"]
+	
+	# Execute the animation relative to the node's original position
+	tween.tween_property(
+		params["target_node"],
+		"position",
+		slide_offset,
 		params["duration"]
 	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: NUDGE
@@ -318,8 +506,14 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "target_offset", "nudge_duration", "return_duration",
-		"nudge_trans", "nudge_ease", "return_trans", "return_ease"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"nudge_trans": Tween.TRANS_LINEAR,
+		"nudge_ease": Tween.EASE_IN_OUT,
+		"return_trans": Tween.TRANS_LINEAR,
+		"return_ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -327,6 +521,11 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the current original value of the specified property before any modifications
 	var original_property_value = params["target_node"].get_indexed(params["target_property"])
@@ -368,7 +567,12 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 ## (Operation Function)
 func _preset_scale(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
-	var required_parameters = ["target_scale", "duration", "trans", "ease"]
+	var required_parameters = ["target_scale", "duration"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -376,6 +580,11 @@ func _preset_scale(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Execute the animation
 	tween.tween_property(
@@ -400,8 +609,13 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_angle", "rotation_direction",
-		"duration", "trans", "ease"
+		"duration"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -409,6 +623,11 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Determine the final rotation angle based on the specified rotational direction
 	var final_angle: float
@@ -443,7 +662,12 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 ## (Operation Function)
 func _preset_fade(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
-	var required_parameters = ["target_opacity", "duration", "trans", "ease"]
+	var required_parameters = ["target_opacity", "duration"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -451,6 +675,11 @@ func _preset_fade(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Execute the animation
 	tween.tween_property(
@@ -477,8 +706,13 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"center_point", "radius", "orbit_angle",
-		"rotation_speed_deg", "duration", "trans", "ease"
+		"rotation_speed_deg", "duration"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -486,6 +720,11 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Calculate the total angular distance the target node will travel based on its rotation speed and animation duration
 	var rotation_distance = params["rotation_speed_deg"] * params["duration"]
@@ -529,8 +768,13 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "intensity", "frequency",
-		"duration", "decay_trans", "decay_ease"
+		"duration"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"decay_trans": Tween.TRANS_LINEAR,
+		"decay_ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -538,6 +782,11 @@ func _preset_shake(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the current original value of the specified property before any modifications
 	var original_target_property = params["target_node"].get_indexed(params["target_property"])
@@ -708,12 +957,14 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"path", "start_progress", "end_progress", 
-		"duration", "trans", "ease"
+		"duration",
 	]
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"follow_rotation": false,
-		"wrap_around": false
+		"wrap_around": false,
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
 	}
 	
 	# Validate that all required parameters have been provided
@@ -824,8 +1075,13 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "target_value",
-		"duration", "trans", "ease"
+		"duration"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -833,6 +1089,11 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Execute the animation relative to the property's original value
 	# (This ensures that each loop starts from the original property value)
