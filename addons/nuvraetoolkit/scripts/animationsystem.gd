@@ -646,7 +646,7 @@ func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
 	tween.tween_callback(
 		func():
 			params["target_node"].set_indexed(
-				params["target_property"], 
+				params["target_property"],
 				original_property_value
 			)
 	)
@@ -736,8 +736,13 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"path", "start_progress", "end_progress", 
-		"follow_rotation", "wrap_around", "duration", "trans", "ease"
+		"duration", "trans", "ease"
 	]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {
+		"follow_rotation": false,
+		"wrap_around": false
+	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -745,6 +750,11 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 			push_error("It appears that a required parameter is missing!
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
+	
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Ensure that the provided path is a valid path
 	if not params["path"] is Path2D:
