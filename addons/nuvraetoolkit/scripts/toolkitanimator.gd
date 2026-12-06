@@ -18,11 +18,12 @@ extends Node
 ## - It manages animation execution, sequencing, and playback internally.
 # ====================================
 
+
 # ========= USAGE ============
 ## USAGE:
 # - Animation playback is managed through data-driven timelines, consisting
 # of keyframes that define execution types, animation presets, and their associated parameters.
-# - Animations can be executed using either an AnimationData resource or a raw
+# - Animations can be executed using either an AnimatorData resource or a raw
 # animation timeline through `play_animation()`.
 # - Each active animation is assigned a unique playback ID, allowing individual
 # animations to be tracked and controlled independently.
@@ -32,7 +33,7 @@ extends Node
 ## BASIC EXAMPLE:
 ## - Play an animation using a raw animation timeline:
 # ToolkitAnimator.play_animation(animation_timeline)
-## - Play an animation using an AnimationData resource:
+## - Play an animation using an AnimatorData resource:
 # ToolkitAnimator.play_animation(preload("res://animations/example.tres"))
 ## - Assign a unique playback ID to an animation:
 # ToolkitAnimator.play_animation(animation_timeline, "intro_animation")
@@ -71,6 +72,8 @@ extends Node
 ## - Animation types are translated into their corresponding Tween operations internally.
 ## - A delay keyframe only requires a `params` dictionary containing its duration.
 ## - The duration defaults to `0.0` if it isn't specified.
+## - Tween operations are scheduled sequentially by default, while `parallel`
+## explicitly schedules the next operation alongside the previous one.
 
 ## TARGET RESOLUTION:
 ## - Animation targets can be assigned individually through each keyframe's
@@ -83,6 +86,7 @@ extends Node
 ## - The resolved target must be a valid, existing Node instance.
 ## - Presets registered as independent operations don't require a target node
 ## and can execute without either a keyframe target or a default target.
+## - Independent presets also bypass target resolution and property-state registration.
 
 ## TARGET PROPERTY HANDLING:
 ## - Each registered preset defines its target property behavior through
@@ -99,7 +103,7 @@ extends Node
 ## or a target property, as their operations are not bound to a node property.
 
 ## ANIMATION PRESETS:
-## - Supported presets include `move`, `slide`, `nudge`, `scale`, `rotate`,
+## - Supported presets include `move`, `nudge`, `scale`, `rotate`,
 ## `fade`, `orbit`, `shake`, `wave`, `follow_path`, `change_property`, and `emit`.
 ## - Every preset defines its own operation and required parameters.
 ## - Presets are resolved through the preset registry, allowing their
@@ -128,7 +132,7 @@ extends Node
 ## Consequently, a non-zero starting phase may leave the target property at a
 ## different value than its original state.
 ## - `follow_path` applies positional changes incrementally and does not
-## automatically restore the target's original transform.
+## automatically restore the target node's original transform.
 ## - `emit` executes its callable without modifying a target property.
 
 ## ANIMATION PLAYBACK CONTROL:
@@ -153,7 +157,7 @@ extends Node
 ## of its Dictionary through `duplicate(true)`.
 ## - Runtime modifications, including the injection of resolved target nodes,
 ## are therefore applied to the execution copy rather than the original keyframe.
-## - This allows the same animation timeline or AnimationData resource
+## - This allows the same animation timeline or AnimatorData resource
 ## to be reused across multiple playback instances without modifying its
 ## original keyframe dictionaries.
 ## - The Animation System manages animation execution internally through
@@ -164,30 +168,39 @@ extends Node
 # - All animation keyframes must contain a valid `type` and a `params` Dictionary.
 # - Keyframes that aren't delay operations must also specify a valid `preset`.
 # - A delay keyframe does not require a preset.
-# - The first keyframe must be a `sequential` for it to fire.
+# - Tween operations are sequential by default; the first keyframe does not
+# need to explicitly specify `sequential`.
 # - Required preset parameters are validated when their respective operations execute.
-# - The system validates timeline structure and registered animation types and presets
-# before attempting playback, but this does not guarantee that every preset parameter
-# or property value is valid.
-# - Dynamic target properties must exist on their assigned target node.
+# - Dynamic target properties must exist on their assigned target node and
+# provide a usable value for the specified animation operation.
 # - Presets that use dynamically specified properties may have additional
 # data-type requirements. For example, `shake` only accepts numeric properties.
 # - `nudge` requires the target property's value and its specified offset
 # to use the same data type.
 # - `wave` follows a linear phase progression, so transition types and
 # easing modes cannot be directly applied to its oscillation behavior.
-# - `follow_path` requires a valid Path2D node and creates a temporary
-# duplicated path instance for its calculations.
+# - `follow_path` requires a valid Path2D node with a usable Curve2D and
+# a Node2D target. It creates a temporary duplicated path instance for its calculations.
 # - The temporary path instance is automatically freed when its animation
-# Tween finishes. It is not automatically removed merely because the animation
-# is paused or stopped.
+# Tween finishes, including when the animation is stopped.
+# - Pausing an animation does not finish its Tween, so its temporary path
+# instance remains in the scene tree until playback resumes or the animation is stopped.
+# - The temporary path is placed alongside the target node, or beneath it
+# when the target node is the current scene root, with its global transform
+# matched to the original path.
 # - `follow_path` applies positional changes incrementally rather than snapping
 # the target node directly onto the path.
 # - `emit` is an independent preset that executes a specified Callable
 # at its scheduled position in the timeline.
-# - Independent presets do not require a target node.
+# - Independent presets do not require a target node or participate in
+# target property tracking and restoration.
 # - Animation properties are captured when their respective keyframes are initialized,
 # ensuring their original values are preserved before animation playback begins.
+# - Relative presets interpret their target values as offsets rather than
+# absolute destinations. This applies to `move`, `nudge`, `scale`,
+# `rotate`, `fade`, and `change_property`.
+# - `orbit` calculates its target position from the specified center point,
+# radius, and orbit angle rather than applying a relative positional offset.
 # ==============================================
 
 # ========== REGISTRY ===============
@@ -197,10 +210,6 @@ extends Node
 var preset_registry: Dictionary = {
 	"move": {
 		"callable": _preset_move,
-		"target_property": "position"
-	},
-	"slide": {
-		"callable": _preset_slide,
 		"target_property": "position"
 	},
 	"nudge": {
@@ -271,7 +280,7 @@ var active_animations: Dictionary = {}
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ## 
 ## (Operation Function)
-func _preset_move(tween: Tween, params: Dictionary, original_property_value):
+func _preset_move(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_position", "duration", "trans", "ease"]
 	
@@ -283,51 +292,13 @@ func _preset_move(tween: Tween, params: Dictionary, original_property_value):
 			% parameter)
 			return
 	
-	# Execute the animation relative to the property's original value
-	# (This ensures that each loop starts from the original value)
+	# Execute the animation relative to the target node's current position
 	tween.tween_property(
 		params["target_node"], 
 		"position", 
 		params["target_position"], 
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
-## PRESET: SLIDE
-## Slides the target node from its original position to a specified distance.
-##
-## PARAMETERS:
-## - target_node: The node that will be animated.
-## - distance: The positional offset applied to the target node (float).
-## - direction: The direction which the node slides out to (Vector2).
-## - duration: The animation duration in seconds.
-## - trans: The transition type used by the tween. (Tween.TransitionType)
-## - ease: The easing mode used by the tween. (Tween.EasingType)
-##
-## (Operation Function)
-func _preset_slide(tween: Tween, params: Dictionary, original_property_value):
-	# Define the parameters required for the animation to execute
-	var required_parameters = ["distance", "direction", "duration", "trans", "ease"]
-	
-	# Validate that all required parameters have been provided
-	for parameter in required_parameters:
-		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
-			return
-	
-	# Calculate the positional offset based on the specified direction and distance
-	var slide_offset: Vector2 = params["direction"] * params["distance"]
-	
-	# Determine the final position relative to the property's original value
-	var final_position = original_property_value + slide_offset
-	
-	# Execute the animation relative to the property's original value
-	# (This ensures that each loop starts from the original position)
-	tween.tween_property(
-		params["target_node"],
-		"position",
-		final_position,
-		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: NUDGE
 ## Temporarily offsets a target property's original value by a specified
 ## target value, before returning it to its original value.
@@ -335,7 +306,7 @@ func _preset_slide(tween: Tween, params: Dictionary, original_property_value):
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
 ## - target_property: The property that will receive the nudge. (NodePath)
-## - target_value: The value added to the property's original value to determine the final nudged value.
+## - target_offset: The offset added to the property's original value to determine the final nudged value.
 ## - nudge_duration: How long the nudge animation takes.
 ## - return_duration: How long the return animation takes.
 ## - nudge_trans: The transition type used for the nudge animation. (Tween.TransitionType)
@@ -344,10 +315,10 @@ func _preset_slide(tween: Tween, params: Dictionary, original_property_value):
 ## - return_ease: The easing mode used for the return animation. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_nudge(tween: Tween, params: Dictionary, original_property_value):
+func _preset_nudge(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
-		"target_property", "target_value", "nudge_duration", "return_duration",
+		"target_property", "target_offset", "nudge_duration", "return_duration",
 		"nudge_trans", "nudge_ease", "return_trans", "return_ease"
 	]
 	
@@ -358,49 +329,45 @@ func _preset_nudge(tween: Tween, params: Dictionary, original_property_value):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Retrieve the current value of the specified property to validate its data type
-	var target_property = params["target_node"].get_indexed(params["target_property"])
+	# Retrieve the current original value of the specified property before any modifications
+	var original_property_value = params["target_node"].get_indexed(params["target_property"])
 	
 	# Ensure that the target property and the target value uses the same value type
-	if not typeof(target_property) == typeof(params["target_value"]):
+	if not typeof(original_property_value) == typeof(params["target_offset"]):
 		push_error("Whoops! It looks like the specified target value doesn't match 
 		the type of the target property. 
 		Make sure both values use the same type!")
 		return
 	
-	# Calculate the final nudge value by applying the specified offset
-	# to the property's original value
-	var final_nudge_value = original_property_value + params["target_value"]
-	
 	# Execute the nudge animation by transitioning the target property
-	# from its original value to the calculated destination value
+	# from its original value to the specified target value
 	tween.tween_property(
 		params["target_node"],
 		params["target_property"],
-		final_nudge_value,
+		params["target_offset"],
 		params["nudge_duration"]
-	).set_trans(params["nudge_trans"]).set_ease(params["nudge_ease"]).from(original_property_value)
+	).set_trans(params["nudge_trans"]).set_ease(params["nudge_ease"]).as_relative()
 	
 	# Execute the return animation by transitioning the target property
-	# from the nudged value back to its original value
+	# from the nudge back to its original value
 	tween.tween_property(
 		params["target_node"],
 		params["target_property"],
 		original_property_value,
 		params["return_duration"]
-	).set_trans(params["return_trans"]).set_ease(params["return_ease"]).from(final_nudge_value)
+	).set_trans(params["return_trans"]).set_ease(params["return_ease"])
 ## PRESET: SCALE
 ## Scales the target node towards a specified scale value.
 ##
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
-## - target_scale: The destination scale (Vector2).
+## - target_scale: The specified scale (Vector2).
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_scale(tween: Tween, params: Dictionary, original_property_value):
+func _preset_scale(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_scale", "duration", "trans", "ease"]
 	
@@ -411,27 +378,26 @@ func _preset_scale(tween: Tween, params: Dictionary, original_property_value):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Execute the animation relative to the property's original value
-	# (This ensures that each loop starts from the original scale)
+	# Execute the animation relative to the target node's current scale
 	tween.tween_property(
 		params["target_node"],
 		"scale",
 		params["target_scale"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: ROTATE
 ## Rotates the target node towards a specified angle.
 ##
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
-## - target_angle: The destination rotation angle in degrees (float).
+## - target_angle: The specified rotation angle in degrees (float).
 ## - rotation_direction: The direction of rotation (clockwise or counterclockwise).
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_rotate(tween: Tween, params: Dictionary, original_property_value):
+func _preset_rotate(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_angle", "rotation_direction",
@@ -458,26 +424,25 @@ func _preset_rotate(tween: Tween, params: Dictionary, original_property_value):
 			Please use either one!")
 			return
 	
-	# Execute the animation relative to the property's original value
-	# (This ensures that each loop starts from the original rotation)
+	# Execute the animation relative to the target node's current rotation
 	tween.tween_property(
 		params["target_node"],
 		"rotation_degrees",
 		final_angle,
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: FADE
 ## Gradually fade the target node's opacity into a specified opacity.
 ##
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
-## - target_opacity: The target opacity value (float, 0.0–1.0).
+## - target_opacity: The specified opacity value (float, 0.0–1.0).
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_fade(tween: Tween, params: Dictionary, original_property_value):
+func _preset_fade(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_opacity", "duration", "trans", "ease"]
 	
@@ -488,14 +453,13 @@ func _preset_fade(tween: Tween, params: Dictionary, original_property_value):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Execute the animation relative to the property's original value
-	# (This ensures that each loop starts from the original opacity)
+	# Execute the animation relative to the target node's alpha value
 	tween.tween_property(
 		params["target_node"],
 		"modulate:a",
 		params["target_opacity"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: ORBIT
 ## Makes the target node revolve around a specified center point.
 ##
@@ -510,7 +474,7 @@ func _preset_fade(tween: Tween, params: Dictionary, original_property_value):
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_orbit(tween: Tween, params: Dictionary, original_property_value):
+func _preset_orbit(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"center_point", "radius", "orbit_angle",
@@ -562,7 +526,7 @@ func _preset_orbit(tween: Tween, params: Dictionary, original_property_value):
 ## - decay_ease: The ease type applied to the decay. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
+func _preset_shake(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "intensity", "frequency",
@@ -576,11 +540,11 @@ func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Retrieve the current value of the specified property to validate its data type
-	var target_property = params["target_node"].get_indexed(params["target_property"])
+	# Retrieve the current original value of the specified property before any modifications
+	var original_target_property = params["target_node"].get_indexed(params["target_property"])
 	
 	# Ensure that the target property's value is numeric
-	if not target_property is float and not target_property is int:
+	if not original_target_property is float and not original_target_property is int:
 		push_error("Please ensure that the target property you specified for the shake preset
 		contains a numeric value like a float or an integer! As the shake
 		operation requires a number to calculate and apply randomized offsets. 
@@ -618,7 +582,7 @@ func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
 			# Apply the generated randomized shake offsets to the target property
 			params["target_node"].set_indexed(
 				params["target_property"], 
-				original_property_value + shake_offset
+				original_target_property + shake_offset
 			)
 	
 	# Create another lambda function responsible for updating the shared decay progress
@@ -647,7 +611,7 @@ func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
 		func():
 			params["target_node"].set_indexed(
 				params["target_property"],
-				original_property_value
+				original_target_property
 			)
 	)
 ## PRESET: WAVE
@@ -665,7 +629,7 @@ func _preset_shake(tween: Tween, params: Dictionary, original_property_value):
 ## - duration: Determines how long the sine wave runs.
 ##
 ## (Operation Function)
-func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
+func _preset_wave(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "frequency", "amplitude", 
@@ -688,11 +652,11 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the current value of the specified property to validate its data type
-	var target_property = params["target_node"].get_indexed(params["target_property"])
+	# Retrieve the current original value of the specified property before any modifications
+	var original_target_property = params["target_node"].get_indexed(params["target_property"])
 	
 	# Ensure that the target property's value is numeric
-	if not target_property is float and not target_property is int:
+	if not original_target_property is float and not original_target_property is int:
 		push_error("Please ensure that the target property you specified for the wave preset
 		contains a numeric value like a float or an integer! As the wave
 		operation requires a number to apply the sine-shaped offset value.
@@ -713,7 +677,7 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 		# Apply the calculated offset to the target property's original value
 		params["target_node"].set_indexed(
 			params["target_property"], 
-			original_property_value + sine_offset
+			original_target_property + sine_offset
 		)
 	
 	# Animate the sine wave across its full duration
@@ -741,7 +705,7 @@ func _preset_wave(tween: Tween, params: Dictionary, original_property_value):
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_follow_path(tween: Tween, params: Dictionary, original_property_value):
+func _preset_follow_path(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"path", "start_progress", "end_progress", 
@@ -775,10 +739,6 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 	var path_instance: Path2D = Path2D.new()
 	path_instance.curve = params["path"].curve.duplicate()
 	
-	# Match the temporary path's global transform to the original path
-	# without this there might be some unwanted transform!
-	path_instance.global_transform = params["path"].global_transform
-	
 	# Create a PathFollow2D to calculate positions along the duplicated path
 	var path_follower = PathFollow2D.new()
 	
@@ -795,6 +755,10 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 		params["target_node"].add_sibling(path_instance)
 	else:
 		params["target_node"].add_child(path_instance)
+	
+	# Match the temporary path's global transform to the original path
+	# without this there might be some unwanted transform!
+	path_instance.global_transform = params["path"].global_transform
 	
 	# Normalize the specified starting and ending progress
 	var start_progress: float = clampf(params["start_progress"], 0.0, 1.0)
@@ -857,7 +821,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary, original_property_val
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
 ##
 ## (Operation Function)
-func _preset_change_property(tween: Tween, params: Dictionary, original_property_value):
+func _preset_change_property(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
 		"target_property", "target_value",
@@ -878,7 +842,7 @@ func _preset_change_property(tween: Tween, params: Dictionary, original_property
 		params["target_property"],
 		params["target_value"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).from(original_property_value)
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
 ## PRESET: EMIT
 ## Executes a specified callable when the animation timeline reaches this event.
 ##
@@ -886,7 +850,7 @@ func _preset_change_property(tween: Tween, params: Dictionary, original_property
 ## - target_callable: The callable to be executed.
 ##
 ## (Operation Function)
-func _preset_emit(tween: Tween, params: Dictionary, original_property_value):
+func _preset_emit(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_callable"]
 	
@@ -939,6 +903,9 @@ func play_animation(
 	# Create a new tween instance that'll be responsible for executing the animation
 	var tween = create_tween()
 	
+	# Store the original property values for animation restoration
+	var original_states: Dictionary = {}
+	
 	# Apply looping if specified
 	_apply_loops(tween, loops, playback_id)
 	# Register the animation as active, assigning it with its 
@@ -987,15 +954,46 @@ func play_animation(
 		var preset_callable = preset_registry[preset]["callable"]
 		
 		# Capture the original value of the target node's property before the preset modifies it
-		var original_property_value: Variant = _get_original_property_value(
+		var original_property_state: Variant = _get_original_property_value(
 			keyframe_idx, playback_id, params, preset)
 		
 		# If it failed to capture anything, skip further execution and move on to the next keyframe
-		if original_property_value == null:
+		if original_property_state.is_empty():
 			continue
 		
+		# Preserve the target node's original property state (Except for presets
+		# that's independent and doesn't require a target node/property to execute)
+		if not preset_registry[preset]["target_property"] == "independent":
+			# Initialize the target node's original property state registry if it
+			# hasn't been registered yet 
+			if not original_states.has(target_node):
+				original_states[target_node] = {}
+				
+			# Store the original property state for restoration between loops
+			# IF it hasn't been captured yet
+			if not original_states[target_node].has(
+				original_property_state["target_property"]
+			):
+				original_states[target_node][original_property_state["target_property"]] = (
+					original_property_state["original_value"])
+		
 		# Execute the preset operation using the selected tween method and its parameters
-		preset_callable.call(tween_method.call(), params, original_property_value)
+		preset_callable.call(tween_method.call(), params)
+	
+	# Define a lambda function that restores the captured original property values
+	# of each target node when an animation loop finishes
+	var restore_state: Callable = func():
+		for target_node in original_states.keys():
+			for target_property in original_states[target_node]:
+				# Restore the target node's original property value
+				target_node.set_indexed(
+					target_property,
+					original_states[target_node][target_property]
+				)
+	
+	# Call the restoration function to ensure the next loop starts from the animation's initial state
+	if loops != 1 and loops != 0:
+		tween.tween_callback(restore_state)
 	
 	# Wait for the animation to finish before triggering the animation's cleanup process
 	await tween.finished
@@ -1254,7 +1252,7 @@ func _get_original_property_value(
 	playback_id: String, # The playback ID of the animation containing the keyframe (Used for debugging in this function)
 	params: Dictionary, # The keyframe's parameters
 	preset: String # The specified preset operation
-) -> Variant:
+) -> Dictionary:
 	# Handle presets with dynamically specified target properties
 	if preset_registry[preset]["target_property"] == "dynamic":
 		# Get the target property directly inside the keyframe's parameters
@@ -1267,7 +1265,7 @@ func _get_original_property_value(
 				The preset requires a target property to determine which node property to animate.
 				Please assign a valid target property and try again!"
 			% [keyframe_idx, preset, playback_id])
-			return null
+			return {}
 		
 		# Retrieve and capture the target property's original value
 		var original_property_value: Variant = params["target_node"].get_indexed(target_property)
@@ -1278,17 +1276,25 @@ func _get_original_property_value(
 				within the animation with playback ID '%s' doesn't exist on the target node!
 				Please check the property name and ensure it belongs to the specified node."
 			% [target_property, keyframe_idx, preset, playback_id])
-			return null
+			return {}
 		
 		# Retrieve and return the captured original value
-		return original_property_value
+		return {
+			"target_property": target_property,
+			"original_value": original_property_value
+		}
 	
 	# Handle presets that operate independently of a target property and doesn't modify anything
 	elif preset_registry[preset]["target_property"] == "independent":
-		return "I'M INDEPENDENT! I DONT NEED ANYBODY! I DON'T CARE ABOUT ANYBODY EITHER!!!!!! IOAUOIXYOUCA!"
+		return {
+			"I'M STILL INDEPENDENT MOTHERFUCKERS!! AOICHXOZHCA": "YOU CANT STOP ME. HAHAHUCHZOU"
+		}
 	
 	# Otherwise for the other presets use the defined target property in the preset registry
 	# And retrieve its original value before returning it
-	return params["target_node"].get_indexed(preset_registry[preset]["target_property"])
+	return {
+		"target_property": preset_registry[preset]["target_property"],
+		"original_value": params["target_node"].get_indexed(preset_registry[preset]["target_property"])
+	}
 #endregion
 # ====================================
