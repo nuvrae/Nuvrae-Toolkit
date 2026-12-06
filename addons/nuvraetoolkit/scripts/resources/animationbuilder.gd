@@ -37,7 +37,7 @@ static func slide(
 ) -> Dictionary:
 	return {
 		"type": type,
-		"preset": "move",
+		"preset": "slide",
 		"params": {
 			"target_node": target_node,
 			"distance": distance,
