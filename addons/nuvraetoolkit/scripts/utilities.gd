@@ -238,7 +238,6 @@ func has_property(target_node: Variant, property_name: StringName) -> bool:
 ## HELPER FUNCTIONS:
 ## Loads an audio file and converts it into a usable AudioStream resource.
 ## Supports MP3, OGG Vorbis, and WAV audio formats.
-## (Optionally enables the audio stream's built-in looping functionality)
 ## (Helper Function)
 func load_audio(file_path: String, looping: bool = false) -> Variant:
 	# Extract the file extension and normalize its casing
@@ -285,9 +284,12 @@ func load_audio(file_path: String, looping: bool = false) -> Variant:
 				# Return null if the loading fails
 				return null
 			
-			# Enable the stream's built-in looping functionality if requested
+			# Reject looping by default for .wav files
 			if looping:
-				wav_stream.loop = looping
+				push_warning("Unable to configure the looping mode directly on the provided .wav file.
+				But don't worry! You can use AudioSystem's toggle_channel_loop()
+				to change the looping mode of the audio channel instead!
+				This also allows you to choose between the different AudioStreamWAV.LoopMode options!")
 			
 			return wav_stream
 	
