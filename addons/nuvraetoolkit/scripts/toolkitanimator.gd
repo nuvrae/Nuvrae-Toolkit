@@ -84,7 +84,7 @@ extends Node
 ##    data structure and allows users to define custom keyframes.
 ## 2. Builder Construction:
 ##    - Keyframes can also be generated programmatically through the
-##    Animation Builders exposed by `ToolkitAnimator.Builders`.
+##    Animation Builders exposed by `ToolkitAnimator.Builder`.
 ##    - Each builder corresponds to a registered animation preset and
 ##    provides a convenient function for constructing its animation keyframe.
 ##    - Builders automatically organize the supplied arguments into the
@@ -131,7 +131,7 @@ extends Node
 
 ## BUILDER KEYFRAME CONSTRUCTION:
 ## - Animation keyframes can alternatively be generated using the
-## static builder functions exposed through `ToolkitAnimator.Builders`.
+## static builder functions exposed through `ToolkitAnimator.Builder`.
 ## - Each builder accepts the parameters associated with its corresponding
 ## preset and automatically constructs a compatible keyframe Dictionary.
 ## - The execution type can be specified through the builder's first argument.
@@ -140,7 +140,7 @@ extends Node
 ## are suitable for the desired animation.
 ## - Builders return Dictionary instances and do not execute animations.
 ## - Example: Generate a movement keyframe using the move builder:
-# var move_keyframe = ToolkitAnimator.Builders.move(
+# var move_keyframe = ToolkitAnimator.Builder.move(
 #     "sequential",
 #     $Control,
 #     Vector2(500, 300),
@@ -149,7 +149,7 @@ extends Node
 #     Tween.EASE_OUT
 # )
 ## - Example: Generate a scale keyframe using the scale builder:
-# var scale_keyframe = ToolkitAnimator.Builders.scale(
+# var scale_keyframe = ToolkitAnimator.Builder.scale(
 #     "parallel",
 #     $Control,
 #     Vector2(2, 2),
@@ -172,13 +172,13 @@ extends Node
 ## declaring intermediate keyframe Dictionaries.
 ## - Example:
 # var animation_timeline = [
-#     ToolkitAnimator.Builders.move(
+#     ToolkitAnimator.Builder.move(
 #         "sequential", $Control, Vector2(500, 300), 1.0
 #     ),
-#     ToolkitAnimator.Builders.scale(
+#     ToolkitAnimator.Builder.scale(
 #         "parallel", $Control, Vector2(2, 2), 0.5
 #     ),
-#     ToolkitAnimator.Builders.fade(
+#     ToolkitAnimator.Builder.fade(
 #         "sequential", $Control, 0.0, 0.5
 #     )
 # ]
@@ -231,7 +231,7 @@ extends Node
 ## - Presets are resolved through the preset registry, allowing their
 ## implementations and target property behaviors to be managed centrally.
 ## - Each preset has a corresponding builder function accessible through
-## `ToolkitAnimator.Builders`, allowing its keyframe to be constructed
+## `ToolkitAnimator.Builder`, allowing its keyframe to be constructed
 ## programmatically without manually defining its Dictionary structure.
 
 ## PLAYBACK ID MANAGEMENT:
