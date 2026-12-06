@@ -197,8 +197,7 @@ extends Node
 # - Animation properties are captured when their respective keyframes are initialized,
 # ensuring their original values are preserved before animation playback begins.
 # - Relative presets interpret their target values as offsets rather than
-# absolute destinations. This applies to `move`, `nudge`, `scale`,
-# `rotate`, `fade`, and `change_property`.
+# absolute destinations. This applies to `move`, and `nudge` only however.
 # - `orbit` calculates its target position from the specified center point,
 # radius, and orbit angle rather than applying a relative positional offset.
 # ==============================================
@@ -378,13 +377,13 @@ func _preset_scale(tween: Tween, params: Dictionary):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Execute the animation relative to the target node's current scale
+	# Execute the animation
 	tween.tween_property(
 		params["target_node"],
 		"scale",
 		params["target_scale"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
+	).set_trans(params["trans"]).set_ease(params["ease"])
 ## PRESET: ROTATE
 ## Rotates the target node towards a specified angle.
 ##
@@ -430,7 +429,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 		"rotation_degrees",
 		final_angle,
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
+	).set_trans(params["trans"]).set_ease(params["ease"])
 ## PRESET: FADE
 ## Gradually fade the target node's opacity into a specified opacity.
 ##
@@ -453,13 +452,13 @@ func _preset_fade(tween: Tween, params: Dictionary):
 			Please check if you've defined '%s' correctly!" % parameter)
 			return
 	
-	# Execute the animation relative to the target node's alpha value
+	# Execute the animation
 	tween.tween_property(
 		params["target_node"],
 		"modulate:a",
 		params["target_opacity"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
+	).set_trans(params["trans"]).set_ease(params["ease"])
 ## PRESET: ORBIT
 ## Makes the target node revolve around a specified center point.
 ##
@@ -842,7 +841,7 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 		params["target_property"],
 		params["target_value"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
+	).set_trans(params["trans"]).set_ease(params["ease"])
 ## PRESET: EMIT
 ## Executes a specified callable when the animation timeline reaches this event.
 ##
