@@ -27,13 +27,13 @@ static func move(
 		}
 	}
 static func slide(
+	type: String = "sequential",
+	target_node: Node = null, 
 	distance: float = 0.0,
 	direction: Vector2 = Vector2.ZERO, 
 	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT,
-	type: String = "sequential",
-	target_node: Node = null, 
+	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
 	return {
 		"type": type,

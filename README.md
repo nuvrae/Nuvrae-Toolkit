@@ -46,6 +46,10 @@ Useful tools and functions to reduce repetitive work and make common tasks easie
 3. Open Godot and navigate to Project → Project Settings → Plugins.
 4. Enable Nuvrae Toolkit.
 
+## Updating
+
+After updating, disable and re-enable the plugin."
+
 ## Usage
 
 Refer to the usage examples and documentation inside each system's script for information on how to use the toolkit.
