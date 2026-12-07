@@ -48,7 +48,7 @@ extends Node
 # indices ranging from 0 to 2.
 # - A channel cannot play another audio source while it is already playing.
 # Stop its current playback before assigning another source.
-# - Audio Group names are normalized to lowercase when accessed.
+# - Adding or retrieve an effect from an Audio Bus is case-sensitive.
 # ============================
 
 # ========= CONFIG ==============
@@ -434,7 +434,8 @@ func change_playback_progress(
 #endregion
 #region AUDIO BUS MANAGEMENT
 ## AUDIO BUS MANAGEMENT:
-## Applies an audio effect to the specified audio bus by inserting it at a target position
+## Applies an audio effect to the specified audio bus by inserting it at a target position.
+## (Please make sure to use the exact bus name or it won't do anything)
 ## (Operation Function)
 func add_effect_on_bus(
 	target_bus: String, # The name of the audio bus that will receive the effect
@@ -455,6 +456,7 @@ func add_effect_on_bus(
 	AudioServer.add_bus_effect(target_bus_idx, effect, target_position)
 ## AUDIO BUS MANAGEMENT:
 ## Retrieves the runtime instance of an audio effect from an audio bus
+## (Please make sure to use the exact bus name or it won't do anything)
 ## (Operation Function)
 func get_effect_on_bus(
 	target_bus: String, # The name of the audio bus that has the effect

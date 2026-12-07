@@ -12,18 +12,12 @@ var script_registry: Dictionary = {
 }
 # =================================
 
-# ========== FUNCTIONS =============
-# GENERAL FUNCTIONS:
-func _enter_tree():
-	enable_plugin()
-func _exit_tree():
-	disable_plugin()
-
+# ========== FUNCTIONS ============
 # CUSTOM FUNCTIONS:
 ## PLUGIN:
 ## Registers the toolkit's scripts as autoload singletons when the plugin is enabled
 ## (Core Function)
-func enable_plugin():
+func _enable_plugin():
 	for script_idx in script_registry:
 		# Get the path leading to the script file in storage
 		var script_path = script_registry[script_idx]
@@ -42,7 +36,7 @@ func enable_plugin():
 ## PLUGIN:
 ## Removes the toolkit's registered autoload singletons when the plugin is disabled
 ## (Core Function)
-func disable_plugin():
+func _disable_plugin():
 	for script_id in script_registry:
 		# Get the path leading to the script file in storage
 		var script_path = script_registry[script_id]

@@ -1133,11 +1133,11 @@ func _preset_emit(tween: Tween, params: Dictionary):
 ## ANIMATION PLAYBACK:
 ## Serves as the primary execution layer for animations, responsible for 
 ## managing the system's execution order.
-## It accepts either an AnimationData resource or a raw array defining
+## It accepts either an AnimatorData resource or a raw array defining
 ## the animation timeline.
 ## (Main Function)
 func play_animation(
-	animation: Variant, # The animation to be executed (AnimationData or raw array)
+	animation: Variant, # The animation to be executed (AnimatorData or raw array)
 	playback_id: String = "", # The unique identifier assigned to the animation for playback tracking and management
 	loops: int = 1, # The number of times the animation should be played
 	default_target: Variant = null, # The fallback target when a target node isn't specified
