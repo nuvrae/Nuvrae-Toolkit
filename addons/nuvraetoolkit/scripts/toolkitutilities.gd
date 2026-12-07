@@ -283,7 +283,7 @@ func load_audio(file_path: String, looping: bool = false) -> Variant:
 			# Reject looping by default for .wav files
 			if looping:
 				push_warning("Unable to configure the looping mode directly on the provided .wav file.
-				But don't worry! You can use AudioSystem's toggle_channel_loop()
+				But don't worry! You can use ToolkitAudio's toggle_channel_loop()
 				to change the looping mode of the audio channel instead!
 				This also allows you to choose between the different AudioStreamWAV.LoopMode options!")
 			

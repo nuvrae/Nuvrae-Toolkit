@@ -442,7 +442,7 @@ func add_effect_on_bus(
 	target_position: int = -1 # The index at which the effect will be inserted
 ):
 	# Retrieve the index of the specified audio bus
-	var target_bus_idx = AudioServer.get_bus_index(target_bus.to_lower())
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
 	
 	# Check whether the specified audio bus is actually valid
 	if target_bus_idx <= -1:
@@ -461,7 +461,7 @@ func get_effect_on_bus(
 	effect_idx: int # The index used to locate the requested audio effect
 ) -> AudioEffectInstance:
 	# Retrieve the index of the specified audio bus
-	var target_bus_idx = AudioServer.get_bus_index(target_bus.to_lower())
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
 	
 	# Check whether the specified audio bus is actually valid
 	if target_bus_idx == -1:

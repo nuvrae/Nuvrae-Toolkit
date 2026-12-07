@@ -642,7 +642,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 			Please use either one!")
 			return
 	
-	# Execute the animation relative to the target node's current rotation
+	# Execute the animation
 	tween.tween_property(
 		params["target_node"],
 		"rotation_degrees",
@@ -1466,8 +1466,8 @@ func _get_resolved_target_node(
 	if preset_registry[keyframe["preset"]]["target_property"] == "independent":
 		return null
 	
-	# Check whether the keyframe parameters specify a target node
-	if not keyframe["params"].has("target_node"):
+	# Check whether the keyframe parameters specified a target node
+	if keyframe["params"].get("target_node") == null:
 		# Fall back to the provided default target if none was specified
 		if default_target == null:
 			# Abort resolution if neither a keyframe target nor a default target is available

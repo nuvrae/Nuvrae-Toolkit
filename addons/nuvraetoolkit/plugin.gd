@@ -43,17 +43,17 @@ func enable_plugin():
 ## Removes the toolkit's registered autoload singletons when the plugin is disabled
 ## (Core Function)
 func disable_plugin():
-	for script_idx in script_registry:
+	for script_id in script_registry:
 		# Get the path leading to the script file in storage
-		var script_path = script_registry[script_idx]
+		var script_path = script_registry[script_id]
 		
 		# Validate whether the script has been registered before removing it
-		if not ProjectSettings.has_setting("autoload/" + script_idx):
+		if ProjectSettings.has_setting("autoload/" + script_id):
 			# Retrieve the registered autoload path
-			var registered_path: String = ProjectSettings.get_setting("autoload/" + script_idx)
+			var registered_path: String = ProjectSettings.get_setting("autoload/" + script_id)
 			
 			# Verify that the registered path matches the script's expected path
 			if registered_path == "*" + script_path:
 				# Rmemove the registered autoload singleton
-				remove_autoload_singleton(script_idx)
+				remove_autoload_singleton(script_id)
 # =================================
