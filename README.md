@@ -48,7 +48,7 @@ Useful tools and functions to reduce repetitive work and make common tasks easie
 
 ## Updating
 
-After updating, disable and re-enable the plugin."
+After updating, disable and re-enable the plugin.
 
 ## Usage
 

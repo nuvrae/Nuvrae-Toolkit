@@ -12,43 +12,135 @@ extends Node
 ## 9: UTILITIES
 # =======================================
 
-# ========= OVERVIEW ============
-## TOOLKIT AUDIO:
-## - This serves as the Toolkit's centralized audio playback manager, 
-## designed to simplify audio management and eliminate the
-## repetitive handling of individual AudioStreamPlayer nodes.
-## - It provides globally accessible audio channels, organized into
-## dedicated Audio Groups, allowing any game system to easily access
-## and manipulate these audio channels.
-# ===============================
-
 # ========= USAGE ============
 ## USAGE:
-# - Audio playback is managed through predefined Audio Groups, each containing
-# a configurable number of audio channels.
-# - To play audio, provide an audio source, the target Audio Group, and the
-# desired channel index to `play_on_channel()`.
-
+## - Audio playback is managed through predefined Audio Groups, each containing
+## a configurable number of audio channels.
+##
+## - Each Audio Group is defined through the system's configuration Dictionary,
+## specifying the maximum number of audio channels it should contain.
+##
+## - By default, the Audio System initializes with two Audio Groups:
+##   1. music: Contains 3 audio channels.
+##   2. sfx: Contains 10 audio channels.
+##
+## - Audio channels are initialized automatically when the system enters
+## the scene tree.
+##
+## - Audio Groups can be accessed globally through the Toolkit Audio autoload,
+## allowing any game system to play and manipulate audio without manually
+## managing individual AudioStreamPlayer nodes.
+##
+## - To play audio, provide an audio source, the target Audio Group,
+## and optionally the desired channel index and pitch level.
+##
+## - If no channel index is specified, the Audio System automatically
+## searches for an available channel within the requested Audio Group.
+##
+## - The automatic selection process skips channels that are currently
+## playing audio and selects the first available channel.
+##
+## - If every channel within the requested Audio Group is occupied,
+## playback is rejected and a warning is issued.
+##
+## - Alternatively, a specific channel can be selected by providing
+## its index directly.
+##
+## - Audio channels are indexed starting from 0. For example, an Audio Group
+## containing 3 channels has indices ranging from 0 to 2.
+##
+## - Passing `-1` as the channel index enables automatic channel selection.
+## This behavior is only supported by `play_on_channel()`.
+##
 ## BASIC EXAMPLE:
 ## - Play an audio source through the first music channel:
-#  ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music", 0)
+# ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music", 0)
+##
+## - Play an audio source using automatic channel selection:
+# ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music")
+##
 ## - Play an audio source with a pitch level of 2.0:
 # ToolkitAudio.play_on_channel(preload("res://audio/theme.ogg"), "music", 0, 2.0)
+##
 ## - Stop playback from the first music channel:
-#  ToolkitAudio.stop_channel_playback("music", 0)
+# ToolkitAudio.stop_channel_playback("music", 0)
+##
+## - Pause or resume playback from the first music channel:
+# ToolkitAudio.toggle_channel_playback("music", 0)
+##
 ## - Change the volume of the first music channel:
 # ToolkitAudio.change_channel_volume("music", 0, 0.5)
+##
 ## - Retrieve the playback progress of the first music channel:
 # var progress = ToolkitAudio.get_playback_progress("music", 0)
-
+##
+## - Change the playback position to 50% of the audio's duration:
+# ToolkitAudio.change_playback_progress("music", 0, 0.5)
+##
+## - Toggle the looping behavior of the first music channel:
+# ToolkitAudio.toggle_channel_loop("music", 0)
+##
+## - Connect an audio channel's `finished` signal:
+# ToolkitAudio.connect_channel_signal("music", 0, "finished", _on_music_finished)
+##
 ## IMPORTANT:
-# - Audio Groups and their channel counts are defined through the system's
-# configuration before initialization.
-# - Channel indices begin at 0. For example, a group with 3 channels has
-# indices ranging from 0 to 2.
-# - A channel cannot play another audio source while it is already playing.
-# Stop its current playback before assigning another source.
-# - Adding or retrieve an effect from an Audio Bus is case-sensitive.
+## - Audio Groups and their channel counts are defined through the system's
+## configuration before initialization. Changing the configuration after
+## initialization does not automatically recreate or resize existing channels.
+##
+## - Audio Group names are normalized to lowercase, allowing case-insensitive
+## group selection when using the Audio System's channel management functions.
+##
+## - Each Audio Group is assigned a corresponding Audio Bus, which is
+## automatically created if it does not already exist.
+##
+## - Audio Bus names are case-sensitive when accessing them through the
+## Audio Bus Management functions.
+##
+## - A channel cannot play another audio source while it is already playing.
+## Explicitly selecting a busy channel rejects the playback request rather
+## than interrupting its current audio.
+##
+## - Automatic channel selection skips busy channels and attempts to find
+## another available channel before rejecting the playback request.
+##
+## - Audio sources are duplicated before being assigned to audio channels,
+## preventing playback-specific modifications from directly affecting
+## the original AudioStream resource.
+##
+## - The pitch parameter determines the playback pitch of the assigned
+## audio source. Its default value is 1.0, representing normal pitch.
+##
+## - Channel volume is controlled through linear volume values ranging
+## from 0.0 (silent) to 1.0 (maximum linear volume).
+##
+## - Playback progress is represented as a normalized value ranging
+## from 0.0 to 1.0, rather than a playback position in seconds.
+##
+## - `get_playback_progress()` returns -1.0 if the requested channel
+## does not exist or is not actively playing audio.
+##
+## - `toggle_channel_playback()` returns the channel's resulting pause
+## state. It returns null if the requested channel cannot be toggled.
+##
+## - The looping behavior of WAV audio sources is managed through
+## their dedicated loop mode and loop boundary properties.
+## Other supported audio stream types use their standard `loop` property.
+##
+## - WAV loop boundaries are specified in seconds and converted into
+## audio sample positions internally.
+##
+## - Audio effects can be added to and retrieved from Audio Buses
+## through the Audio Bus Management functions.
+##
+## - Audio effect retrieval returns the runtime AudioEffectInstance,
+## rather than the original AudioEffect resource.
+##
+## - Signal connections are validated to prevent invalid signal names
+## and duplicate connections.
+##
+## - Adding or retrieving an effect from an Audio Bus requires its
+## exact bus name and a valid effect index.
 # ============================
 
 # ========= CONFIG ==============
@@ -127,7 +219,7 @@ func _ensure_bus_exists(bus_name: String):
 func play_on_channel(
 	audio: AudioStream, # The provided audio source
 	audio_group: String, # The audio group containing the requested channel
-	channel_idx: int, # The index used to locate the requested audio channel
+	channel_idx: int = -1, # The index used to locate the requested audio channel
 	pitch: float = 1.0 # An additional pitch value to apply to the audio playback
 ):
 	# Normalize the audio group name to lowercase to ensure case-insensitive matching
@@ -137,20 +229,43 @@ func play_on_channel(
 	if not channel_exists(audio_group, channel_idx):
 		return
 	
-	# Retrieve the reference to the channel
-	var target_channel = audio_channels[audio_group][channel_idx]
+	# Store the audio channel that will be used for playback
+	var target_channel: AudioStreamPlayer
+	
+	# Play the audio through a non-busy channel if no channel idx was specified
+	if channel_idx == -1:
+		for channel in audio_channels[audio_group]:
+			# Retrieve the audio channel
+			var audio_channel = audio_channels[audio_group][channel]
+			
+			# Check whether the current audio channel isn't busy
+			if not audio_channel.is_playing() or audio_channel.stream == null:
+				target_channel = audio_channel
+				channel_idx = channel # Update the channel idx for debugging messages
+				break
+		
+		 # Ensure that a available channel was found
+		if target_channel == null:
+			push_warning("It seems that we couldn't find an available audio channel in '%s' " +
+			"to play your requested audio in! Please ensure that" +
+			"there's an available channel before trying again."
+			% audio_group)
+			return
+	# Otherwise use the specified channel idx
+	else:
+		target_channel = audio_channels[audio_group][channel_idx]
 	
 	# Exit early if an audio source is already playing through our target channel
 	if target_channel.playing:
-		push_error("Channel %d inside the %s audio group is already playing an audio! 
-		Stop the current playback first before assigning a new audio source"
+		push_error("Channel %d inside the %s audio group is already playing an audio! " +
+		"Stop the current playback first before assigning a new audio source"
 		% [channel_idx, audio_group])
 		return
 	
 	# Exit early if the provided audio source isn't valid
 	if audio == null:
-		push_error("The audio source provided on channel %d inside the %s audio group appears to not exist!
-		Please assign a valid audio source!"
+		push_error("The audio source provided on channel %d inside the %s audio group appears to not exist! " +
+		"Please assign a valid audio source!"
 		% [channel_idx, audio_group])
 		return
 	
@@ -180,8 +295,8 @@ func stop_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("Channel %s: You tried stopping a channel that's actually inactive!
-		Skipping operation."
+		push_warning("Channel %s: You tried stopping a channel that's actually inactive!" +
+		"Skipping operation."
 		% channel_idx)
 		return
 	
@@ -208,8 +323,8 @@ func toggle_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("Channel %s: You tried toggling the playback of a channel that isn't actually active!
-		Skipping operation."
+		push_warning("Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
+		"Skipping operation."
 		% channel_idx)
 		return null
 	
@@ -241,8 +356,8 @@ func toggle_channel_loop(
 	
 	# Exit early if the target channel has no assigned audio source
 	if target_channel.stream == null:
-		push_warning("You tried chaning the loop behavior of channel %s inside the %s audio group,
-		but it doesn't have an assigned audio source. Skipping operation."
+		push_warning("You tried chaning the loop behavior of channel %s inside the %s audio group, " +
+		"but it doesn't have an assigned audio source. Skipping operation."
 		% [channel_idx, audio_group])
 		return
 	
@@ -326,8 +441,8 @@ func connect_channel_signal(
 	
 	# Check whether the specified signal is actually valid
 	if not target_channel.has_signal(signal_name):
-		push_error("You're trying to connect a signal from channel %s that isn't valid!
-		Verify the signal name and check for any typos!"
+		push_error("You're trying to connect a signal from channel %s that isn't valid! " +
+		"Verify the signal name and check for any typos!"
 		% channel_idx)
 		return
 	
@@ -335,8 +450,8 @@ func connect_channel_signal(
 	if not target_channel.is_connected(signal_name, target_callable):
 		target_channel.connect(signal_name, target_callable)
 	else:
-		push_warning("You're trying to connect a signal from channel %s that's already connected! 
-		Skipping operation."
+		push_warning("You're trying to connect a signal from channel %s that's already connected! " +
+		"Skipping operation."
 		% channel_idx)
 ## CHANNEL CONTROL:
 ## Disconnects a specified audio channel signal to a target callable function
@@ -359,8 +474,8 @@ func disconnect_channel_signal(
 	
 	# Check whether the specified signal is actually valid
 	if not target_channel.has_signal(signal_name):
-		push_error("You're trying to diconnect a signal from channel %s that isn't valid!
-		Verify the signal name and check for any typos!"
+		push_error("You're trying to diconnect a signal from channel %s that isn't valid! " +
+		"Verify the signal name and check for any typos!"
 		% channel_idx)
 		return
 	
@@ -368,8 +483,8 @@ func disconnect_channel_signal(
 	if target_channel.is_connected(signal_name, target_callable):
 		target_channel.disconnect(signal_name, target_callable)
 	else:
-		push_warning("You're trying to disconnect a signal from channel %s that isn't actually connected!
-		Skipping operation."
+		push_warning("You're trying to disconnect a signal from channel %s that isn't actually connected! " +
+		"Skipping operation."
 		% channel_idx)
 ## CHANNEL CONTROL:
 ## Returns the playback progress of an audio channel
@@ -390,8 +505,8 @@ func get_playback_progress(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("Channel %s: You tried retrieving the playback progress of a channel that isn't active!
-		Skipping operation."
+		push_warning("Channel %s: You tried retrieving the playback progress of a channel that isn't active! " +
+		"Skipping operation."
 		% channel_idx)
 		return -1.0
 	
@@ -422,8 +537,8 @@ func change_playback_progress(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("Channel %s: You tried changing the playback progress of a channel that isn't active!
-		Skipping operation."
+		push_warning("Channel %s: You tried changing the playback progress of a channel that isn't active! " +
+		"Skipping operation."
 		% channel_idx)
 		return -1.0
 	
@@ -447,8 +562,8 @@ func add_effect_on_bus(
 	
 	# Check whether the specified audio bus is actually valid
 	if target_bus_idx <= -1:
-		push_error("You're trying to apply an audio effect to an audio bus that doesn't actually exist!
-		Please check for any typos and assign a valid audio bus!")
+		push_error("You're trying to apply an audio effect to an audio bus that doesn't actually exist!" +
+		"Please check for any typos and assign a valid audio bus!")
 		return
 	
 	# Apply the audio effect by inserting it at the target position.
@@ -467,14 +582,14 @@ func get_effect_on_bus(
 	
 	# Check whether the specified audio bus is actually valid
 	if target_bus_idx == -1:
-		push_error("You're trying to retrieve an audio effect to an audio bus that doesn't actually exist!
-		Please check for any typos and assign a valid audio bus!")
+		push_error("You're trying to retrieve an audio effect to an audio bus that doesn't actually exist! " +
+		"Please check for any typos and assign a valid audio bus!")
 		return
 	
 	# Check whether the provided effect index is actually in range
 	if effect_idx < 0 or effect_idx >= AudioServer.get_bus_effect_count(target_bus_idx):
-		push_error("You're trying to retrieve an invalid audio effect from audio an bus!
-		Please verify the provided effect index!")
+		push_error("You're trying to retrieve an invalid audio effect from audio an bus! " +
+		"Please verify the provided effect index!")
 		return
 	
 	# Retrieve the audio effect from the target audio bus
@@ -494,17 +609,20 @@ func channel_exists(
 	audio_group: String, # The audio group containing the requested channel
 	channel_idx: int # The identifier used to locate the requested audio channel
 ) -> bool:
+	# If the supplied channel idx is -1, read that as unspecified and let the upper function handle it
+	if channel_idx == -1:
+		return true
 	# Check whether the specified audio group exists within the audio channel registry
 	if not audio_channels.has(audio_group):
-		push_error("The audio group %s doesn't seem to exist!
-		Make sure there isn't any typos or verify whether this audio group is actually valid"
+		push_error("The audio group %s doesn't seem to exist! " +
+		"Make sure there isn't any typos or verify whether this audio group is actually valid"
 		% audio_group)
 		return false # Inform about the failed validation
 	
 	# Check whether the specified channel exists within the requested audio group
 	if not audio_channels[audio_group].has(channel_idx):
-		push_error("Channel %d doesn't seem to exist inside the %s audio group. 
-		Are you sure you entered the right channel ID?"
+		push_error("Channel %d doesn't seem to exist inside the %s audio group. " +
+		"Are you sure you entered the right channel ID?"
 		% [channel_idx, audio_group])
 		return false # Inform about the failed validation
 	

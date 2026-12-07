@@ -19,314 +19,297 @@ extends Node
 ## - It manages animation execution, sequencing, and playback internally.
 # ====================================
 
-
-
-# ========= USAGE ============
+# ========== USAGE ================
 ## USAGE:
-# - Animation playback is managed through data-driven timelines, consisting
-# of keyframes that define execution types, animation presets, and their associated parameters.
-# - Animations can be executed using either an AnimatorData resource or a raw
-# animation timeline through `play_animation()`.
-# - Animation keyframes and timelines can be constructed in two different ways:
-# manually through Dictionaries and Arrays, or programmatically through
-# the Animation Builders.
-# - Both construction methods produce the same underlying animation data
-# structure and are fully compatible with the Animation System.
-# - Each active animation is assigned a unique playback ID, allowing individual
-# animations to be tracked and controlled independently.
-# - The Animation System internally handles target resolution, property tracking,
-# animation sequencing, looping, and playback management.
-
-## BASIC EXAMPLE:
-## - Play an animation using a raw animation timeline:
-# ToolkitAnimator.play_animation(animation_timeline)
-## - Play an animation using an AnimatorData resource:
-# ToolkitAnimator.play_animation(preload("res://animations/example.tres"))
-## - Assign a unique playback ID to an animation:
-# ToolkitAnimator.play_animation(animation_timeline, "intro_animation")
-## - Play an animation a specified number of times:
-# ToolkitAnimator.play_animation(animation_timeline, "loop_animation", 3)
-## - Play an animation indefinitely:
-# ToolkitAnimator.play_animation(animation_timeline, "idle_animation", -1)
-## - Assign a default target node to the animation:
-# ToolkitAnimator.play_animation(animation_timeline, "ui_animation", 1, $Control)
-
-## ANIMATION TIMELINE STRUCTURE:
-## - An animation timeline consists of an Array of Dictionaries, with each
-## keyframe representing an individual animation instruction.
-## - Each keyframe follows the following structure:
-# {
-#     "type": "sequential",
-#     "preset": "move",
-#     "params": {
-#         "target_node": $Control,
-#         "target_position": Vector2(500, 300),
-#         "duration": 1.0,
-#         "trans": Tween.TRANS_CUBIC,
-#         "ease": Tween.EASE_OUT
-#     }
-# }
-## - The `type` determines how the keyframe is scheduled within the animation timeline.
-## - The `preset` determines which registered animation operation is executed.
-## - The `params` dictionary contains the parameters required by the specified preset.
-## - Each preset has its own required parameters and may have additional optional parameters.
-## Ensure all required parameters are provided before playback.
-
-## ANIMATION CONSTRUCTION:
-## - Animation keyframes and timelines can be constructed using either of
-## the following methods:
-## 1. Manual Construction:
-##    - Keyframes can be manually defined using Dictionaries containing
-##    their execution type, preset name, and associated parameters.
-##    - Multiple keyframes can be combined into an Array to create an
-##    animation timeline.
-##    - This method provides direct control over the underlying animation
-##    data structure and allows users to define custom keyframes.
-## 2. Builder Construction:
-##    - Keyframes can also be generated programmatically through the
-##    Animation Builders exposed by `ToolkitAnimator.Builder`.
-##    - Each builder corresponds to a registered animation preset and
-##    provides a convenient function for constructing its animation keyframe.
-##    - Builders automatically organize the supplied arguments into the
-##    required Dictionary structure, eliminating the need to manually
-##    construct animation parameters.
-##    - Generated keyframes can be combined into an Array to construct
-##    complete animation timelines.
-## - Both methods generate compatible animation data and can be freely
-## combined within the same timeline.
-## - Neither construction method executes animations directly.
-## All generated or manually constructed timelines must still be passed
-## to `play_animation()` for playback.
-
-## MANUAL KEYFRAME CONSTRUCTION:
-## - Manually construct an animation keyframe using a Dictionary:
-# var move_keyframe = {
-#     "type": "sequential",
-#     "preset": "move",
-#     "params": {
-#         "target_node": $Control,
-#         "target_position": Vector2(500, 300),
-#         "duration": 1.0,
-#         "trans": Tween.TRANS_CUBIC,
-#         "ease": Tween.EASE_OUT
-#     }
-# }
-## - Combine manually constructed keyframes into an animation timeline:
-# var animation_timeline = [
-#     move_keyframe,
-#     {
-#         "type": "parallel",
-#         "preset": "scale",
-#         "params": {
-#             "target_node": $Control,
-#             "target_scale": Vector2(2, 2),
-#             "duration": 0.5,
-#             "trans": Tween.TRANS_BACK,
-#             "ease": Tween.EASE_OUT
-#         }
-#     }
-# ]
-## - This approach allows complete control over the structure and
-## parameters of each animation keyframe.
-
-## BUILDER KEYFRAME CONSTRUCTION:
-## - Animation keyframes can alternatively be generated using the
-## static builder functions exposed through `ToolkitAnimator.Builder`.
-## - Each builder accepts the parameters associated with its corresponding
-## preset and automatically constructs a compatible keyframe Dictionary.
-## - The execution type can be specified through the builder's first argument.
-## - Remaining arguments correspond to the parameters of the selected preset.
-## - Parameters with default values can be omitted when their defaults
-## are suitable for the desired animation.
-## - Builders return Dictionary instances and do not execute animations.
-## - Example: Generate a movement keyframe using the move builder:
-# var move_keyframe = ToolkitAnimator.Builder.move(
-#     "sequential",
-#     $Control,
-#     Vector2(500, 300),
-#     1.0,
-#     Tween.TRANS_CUBIC,
-#     Tween.EASE_OUT
-# )
-## - Example: Generate a scale keyframe using the scale builder:
-# var scale_keyframe = ToolkitAnimator.Builder.scale(
-#     "parallel",
-#     $Control,
-#     Vector2(2, 2),
-#     0.5,
-#     Tween.TRANS_BACK,
-#     Tween.EASE_OUT
-# )
-## - Combine builder-generated keyframes into an animation timeline:
-# var animation_timeline = [
-#     move_keyframe,
-#     scale_keyframe
-# ]
-## - The resulting timeline can be played through the regular
-## `play_animation()` function without any additional conversion.
-
-## BUILDER TIMELINE CONSTRUCTION:
-## - Multiple builder functions can also be called directly when defining
-## an animation timeline.
-## - This allows complete timelines to be constructed without manually
-## declaring intermediate keyframe Dictionaries.
-## - Example:
-# var animation_timeline = [
-#     ToolkitAnimator.Builder.move(
-#         "sequential", $Control, Vector2(500, 300), 1.0
-#     ),
-#     ToolkitAnimator.Builder.scale(
-#         "parallel", $Control, Vector2(2, 2), 0.5
-#     ),
-#     ToolkitAnimator.Builder.fade(
-#         "sequential", $Control, 0.0, 0.5
-#     )
-# ]
-## - Builder-generated keyframes can also be combined with manually
-## constructed keyframes within the same animation timeline.
-## - This provides flexibility when using the convenience of builders
-## alongside the direct control of manual construction.
-
-## ANIMATION TYPES:
-## - `sequential`: Appends the next animation operation after the previous one finishes.
-## - `parallel`: Executes the next animation operation alongside the current parallel operation.
-## - `delay`: Inserts a time interval into the animation timeline without executing a preset.
-## - Animation types are translated into their corresponding Tween operations internally.
-## - A delay keyframe only requires a `params` dictionary containing its duration.
-## - The duration defaults to `0.0` if it isn't specified.
-## - Tween operations are scheduled sequentially by default, while `parallel`
-## explicitly schedules the next operation alongside the previous one.
-
-## TARGET RESOLUTION:
-## - Animation targets can be assigned individually through each keyframe's
-## `params["target_node"]` parameter.
-## - If a keyframe doesn't specify its own target node, the `default_target`
-## provided through `play_animation()` is used instead.
-## - This allows a single animation timeline to operate on multiple nodes
-## without requiring a separate animation instance for each target.
-## - Keyframe-specific targets take priority over the default target.
-## - The resolved target must be a valid, existing Node instance.
-## - Presets registered as independent operations don't require a target node
-## and can execute without either a keyframe target or a default target.
-## - Independent presets also bypass target resolution and property-state registration.
-
-## TARGET PROPERTY HANDLING:
-## - Each registered preset defines its target property behavior through
-## the `target_property` field in the preset registry.
-## - Presets with a predefined target property automatically retrieve that
-## property's original value from the target node before executing.
-## - Presets registered with `"dynamic"` retrieve their target property directly
-## from `params["target_property"]` instead.
-## - This allows operations such as `nudge`, `shake`, and `change_property`
-## to animate different properties without requiring separate preset definitions.
-## - Dynamic target properties use Godot's indexed property access, allowing
-## nested properties to be addressed through NodePath values.
-## - Presets registered with `"independent"` do not require a target node
-## or a target property, as their operations are not bound to a node property.
-
-## ANIMATION PRESETS:
-## - Supported presets include `move`, `slide`, `nudge`, `scale`, `rotate`,
-## `fade`, `orbit`, `shake`, `wave`, `follow_path`, `change_property`, and `emit`.
-## - Every preset defines its own operation and required parameters.
-## - Presets are resolved through the preset registry, allowing their
-## implementations and target property behaviors to be managed centrally.
-## - Each preset has a corresponding builder function accessible through
-## `ToolkitAnimator.Builder`, allowing its keyframe to be constructed
-## programmatically without manually defining its Dictionary structure.
-
-## PLAYBACK ID MANAGEMENT:
-## - Every animation receives a unique playback ID upon execution.
-## - A playback ID can be explicitly assigned through `play_animation()`.
-## - If no playback ID is provided, the system automatically generates one.
-## - Explicit playback IDs must not already be assigned to another active animation.
-## - Playback IDs allow multiple animations to run independently while
-## retaining the ability to control each one individually.
-## - Once an animation finishes or is stopped, its playback ID is released
-## and can be reused by another animation.
-
-## LOOPING BEHAVIOR:
-## - The `loops` parameter determines how many times the animation is played.
-## - Positive values specify the number of playback iterations.
-## - Negative values enable infinite looping.
-## - A value of zero falls back to normal playback and produces a warning.
-## - Looping is handled internally through Godot's Tween looping functionality.
-## - Presets that capture and restore their original property values are designed
-## to begin each iteration from their initially captured state.
-## - However, not every preset restores its target's original state.
-## - `wave` does not automatically reset its phase to zero after playback.
-## Consequently, a non-zero starting phase may leave the target property at a
-## different value than its original state.
-## - `follow_path` applies positional changes incrementally and does not
-## automatically restore the target node's original transform.
-## - `emit` executes its callable without modifying a target property.
-
-## ANIMATION PLAYBACK CONTROL:
-## - Stop an active animation using its playback ID:
-# ToolkitAnimator.stop_animation("intro_animation")
-## - Toggle an active animation between playing and paused:
-# var playback_state = ToolkitAnimator.toggle_playback("idle_animation")
-## - The returned playback state indicates the resulting state of the animation:
-# ("playing" or "paused")
-## - Playback IDs can be used to independently control multiple animations.
-## - Pausing an animation preserves its current playback progress, allowing
-## it to resume from where it was paused.
-## - Stopping an animation immediately terminates its associated Tween instance.
-## - Stopping an animation does not restore its target nodes' properties
-## to their original values or restart the animation from the beginning.
-## - Stopping also triggers the animation's cleanup process, releasing its playback ID.
-
-## EXECUTION AND DATA ISOLATION:
-## - Animation timelines are treated as source data and are not directly
-## modified during playback.
-## - Before executing a keyframe, the system creates an independent deep copy
-## of its Dictionary through `duplicate(true)`.
-## - Runtime modifications, including the injection of resolved target nodes,
-## are therefore applied to the execution copy rather than the original keyframe.
-## - This allows the same animation timeline or AnimatorData resource
-## to be reused across multiple playback instances without modifying its
-## original keyframe dictionaries.
-## - The Animation System manages animation execution internally through
-## Godot's Tween system, including sequencing, parallel execution,
-## delays, looping, and playback state.
-
+## - The Animation System supports three ways of defining animations:
+##   1. AnimatorData resources
+##   2. Raw Arrays containing animation keyframes
+##   3. Animation Builder methods
+##
+## - AnimatorData resources provide a reusable way to store animation
+## timelines as Godot resources.
+##
+## - Raw Arrays allow users to manually construct animation timelines
+## using Dictionaries containing the required keyframe properties.
+##
+## - The Animation Builder provides convenient static methods for
+## generating animation keyframes without manually constructing
+## their Dictionaries.
+##
+## - Each Builder method corresponds to a registered animation preset
+## and automatically generates a properly structured keyframe Dictionary.
+##
+## - Builder methods accept the keyframe type and preset parameters
+## as arguments, allowing users to customize the generated keyframes.
+##
+## - Generated keyframes can be assembled into an Array to construct
+## a complete animation timeline.
+##
+## - Animation Builder methods are accessible through:
+##   `ToolkitAnimator.Builder`
+##
+## - All three approaches ultimately produce animation data that can
+## be processed by the same Animation System.
+##
+## EXAMPLE:
+## - Creating an animation timeline using the Animation Builder:
+##
+##   var timeline = [
+##       ToolkitAnimator.Builder.wave("sequential", $ColorRect, "position:x", 1.0, 100.0, 1.0)
+##   ]
+##
+##   ToolkitAnimator.play_animation(timeline, "", -1)
+##
+## - Each animation consists of an Array of keyframes, with every
+## keyframe represented by a Dictionary containing the following:
+##   - type: Determines how the keyframe is executed.
+##   - preset: Determines which registered animation preset is executed.
+##   - params: Contains the parameters required by the selected preset.
+##
+## - The Animation System supports three keyframe types:
+##   1. sequential: Executes the keyframe after the previous keyframe finishes.
+##   2. parallel: Executes the keyframe alongside the previous keyframe.
+##   3. delay: Introduces a pause in the animation timeline.
+##
+## - A delay keyframe requires a `params` Dictionary but doesn't require
+## a preset. Its duration is specified through `params["duration"]`,
+## defaulting to `0.0` if the duration parameter isn't provided.
+##
+## - Animation presets are resolved through the preset registry.
+## Each registered preset defines how its parameters are interpreted
+## and how the corresponding animation is executed.
+##
+## - Target nodes can be specified directly through a keyframe's parameters.
+## If no target is provided, the Animation System falls back to the
+## `default_target` argument supplied when calling `play_animation()`.
+##
+## - A target specified directly within a keyframe takes priority over
+## the default target.
+##
+## - Presets that operate independently do not require a target node.
+##
+## - Target properties are determined through the preset registry.
+## Presets with dynamically defined target properties retrieve their
+## property path directly from their parameters using `target_property`.
+##
+## - The Animation System supports indexed property paths through
+## `get_indexed()` and `set_indexed()`, allowing properties such as
+## `modulate:a` to be accessed and modified.
+##
+## - Each animation can be assigned a playback ID, allowing individual
+## animation instances to be controlled independently.
+## If no playback ID is provided, one is generated automatically.
+##
+## - Explicit playback IDs must be unique among currently active animations.
+## Once an animation finishes or is stopped, its playback ID is released.
+##
+## - The `loops` argument determines how many times an animation timeline
+## is executed. A value of `0` or `-1` represents infinite looping.
+##
+## - Animation playback can be controlled through the following methods:
+##   1. stop_animation(): Stops an active animation and releases its ID.
+##   2. toggle_playback(): Pauses or resumes an active animation.
+##
+## - Animation keyframes are duplicated before execution to prevent
+## modifications made during playback from affecting the original timeline.
+##
+## - The Animation System captures the original values of affected
+## properties to support restoration between animation iterations.
+##
+## - When looping is enabled, captured property values are restored
+## between iterations so that each iteration begins from the same
+## original property state.
+##
 ## IMPORTANT:
-# - All animation keyframes must contain a valid `type` and a `params` Dictionary.
-# - Keyframes that aren't delay operations must also specify a valid `preset`.
-# - A delay keyframe does not require a preset.
-# - Tween operations are sequential by default; the first keyframe does not
-# need to explicitly specify `sequential`.
-# - Required preset parameters are validated when their respective operations execute.
-# - Dynamic target properties must exist on their assigned target node and
-# provide a usable value for the specified animation operation.
-# - Presets that use dynamically specified properties may have additional
-# data-type requirements. For example, `shake` only accepts numeric properties.
-# - `nudge` requires the target property's value and its specified offset
-# to use the same data type.
-# - `wave` follows a linear phase progression, so transition types and
-# easing modes cannot be directly applied to its oscillation behavior.
-# - `follow_path` requires a valid Path2D node with a usable Curve2D and
-# a Node2D target. It creates a temporary duplicated path instance for its calculations.
-# - The temporary path instance is automatically freed when its animation
-# Tween finishes, including when the animation is stopped.
-# - Pausing an animation does not finish its Tween, so its temporary path
-# instance remains in the scene tree until playback resumes or the animation is stopped.
-# - The temporary path is placed alongside the target node, or beneath it
-# when the target node is the current scene root, with its global transform
-# matched to the original path.
-# - `follow_path` applies positional changes incrementally rather than snapping
-# the target node directly onto the path.
-# - `emit` is an independent preset that executes a specified Callable
-# at its scheduled position in the timeline.
-# - Independent presets do not require a target node or participate in
-# target property tracking and restoration.
-# - Animation properties are captured when their respective keyframes are initialized,
-# ensuring their original values are preserved before animation playback begins.
-# - `nudge` and `slide` moves the node relative to its current position.
-# - `move` transitions the target node towards an explicitly specified
-# absolute position.
-# - `orbit` calculates its target position from the specified center point,
-# radius, and orbit angle rather than applying a relative positional offset.
-# ==============================================
+## - The `move`, `slide`, and `nudge` presets use relative offsets.
+## Their resulting values are calculated from the property's current
+## value rather than repeatedly forcing it to its original value.
+##
+## - The `change_property` preset interpolates toward an explicitly
+## specified target value. It is not a relative offset operation.
+##
+## - The `wave` preset applies a sine-shaped offset to the target property.
+## Its `trans` and `ease` parameters affect the progression of the wave's
+## phase rather than the resulting sine-wave offset.
+##
+## - Non-linear transitions and easing modes can accelerate or decelerate
+## the oscillation rate throughout playback while preserving the total
+## phase displacement of the animation.
+##
+## - Consequently, the specified frequency represents the average
+## oscillation rate when non-linear transitions or easing modes are used.
+##
+## - The total number of oscillations is determined by multiplying
+## frequency by duration. For example, a frequency of 2 Hz and a
+## duration of 6 seconds produces 12 complete oscillations.
+##
+## - The `wave` preset applies its final sine-wave offset without
+## independently restoring the target property's original value
+## after a single playback.
+##
+## - Consequently, the final property value depends on the starting
+## phase and the total phase displacement of the animation.
+##
+## - When looping is enabled, the Animation System's property restoration
+## mechanism handles restoration between playback iterations.
+##
+## - The `follow_path` preset requires a valid `Path2D` node and a
+## compatible `Node2D` target.
+##
+## - The `follow_path` preset creates temporary path-following nodes
+## during playback and removes them after the animation finishes.
+##
+## - The path's curve is duplicated before use, preventing modifications
+## made during playback from affecting the original curve.
+##
+## - The `follow_path` preset applies movement incrementally, preserving
+## the target node's existing position relative to the path's movement.
+##
+## - The `follow_path` preset can optionally rotate the target toward
+## its movement direction through the `follow_direction` parameter.
+##
+## - The `wrap_around` parameter determines whether the target wraps
+## around the path when reaching its end.
+##
+## - The `emit` preset operates independently of target nodes and
+## property tracking.
+##
+## - Stopping an animation kills its active tween and releases its
+## playback ID. It does not automatically restore modified properties.
+##
+## - Pausing and resuming an animation preserves its current playback
+## state rather than restarting the timeline.
+##
+## RAW ARRAY STRUCTURE:
+## - Animations can be defined manually using an Array of Dictionaries,
+## without requiring the Animation Builder or an AnimatorData resource.
+##
+## - Each Dictionary represents an individual keyframe and contains
+## the following properties:
+##   - type: Determines how the keyframe is executed.
+##   - preset: Determines which animation preset is executed.
+##   - params: Contains the parameters required by the selected preset.
+##
+## - The following example demonstrates a basic animation timeline:
+##
+## var animation = [
+##     {
+##         "type": "sequential",
+##         "preset": "move",
+##         "params": {
+##             "target_node": $Sprite2D,
+##             "target_offset": Vector2(100, 0),
+##             "duration": 1.0
+##         }
+##     },
+##     {
+##         "type": "parallel",
+##         "preset": "rotate",
+##         "params": {
+##             "target_node": $Sprite2D,
+##             "target_rotation": 360.0,
+##             "duration": 1.0
+##         }
+##     },
+##     {
+##         "type": "delay",
+##         "params": {
+##             "duration": 0.5
+##         }
+##     },
+##     {
+##         "type": "sequential",
+##         "preset": "scale",
+##         "params": {
+##             "target_node": $Sprite2D,
+##             "target_scale": Vector2(2, 2),
+##             "duration": 0.5
+##         }
+##     }
+## ]
+##
+## - In this example:
+##   1. The sprite moves horizontally.
+##   2. The sprite rotates alongside the movement.
+##   3. The timeline waits for half a second.
+##   4. The sprite scales up after the delay.
+##
+## - The `type` property determines the execution order and relationship
+## between keyframes, while `preset` and `params` determine the animation
+## behavior and its configuration.
+## 
+## BASIC API EXAMPLES:
+## - The following examples demonstrate how to use the Animation
+## System's playback and animation control methods.
+##
+## 1. PLAYING AN ANIMATION:
+##
+## - Animations can be played by passing an AnimatorData resource
+## or a raw Array directly into `play_animation()`.
+##
+## var animation_id = ToolkitAnimator.play_animation(animation)
+##
+## - An optional default target can also be provided. This target is
+## used by keyframes that don't specify their own target node.
+##
+## var animation_id = ToolkitAnimator.play_animation(
+##     animation,
+##     "",
+##     1,
+##     $Sprite2D
+## )
+##
+## 2. ASSIGNING A PLAYBACK ID:
+##
+## - A custom playback ID can be supplied to identify and control
+## a specific animation instance.
+##
+## var animation_id = ToolkitAnimator.play_animation(
+##     animation,
+##     "intro_animation"
+## )
+##
+## - Explicit playback IDs must not already be in use by another
+## active animation.
+##
+## 3. LOOPING AN ANIMATION:
+##
+## - The `loops` argument determines how many times the animation
+## timeline should be executed.
+##
+## - For example, the following animation plays three times:
+##
+## ToolkitAnimator.play_animation(animation, "", 3)
+##
+## - Passing `0` or `-1` enables infinite looping:
+##
+## ToolkitAnimator.play_animation(animation, "", 0)
+##
+## 4. STOPPING AN ANIMATION:
+##
+## - An active animation can be stopped using its playback ID.
+##
+## ToolkitAnimator.stop_animation(animation_id)
+##
+## - Stopping an animation terminates its active tween and releases
+## its playback ID. Modified target properties are not automatically
+## restored.
+##
+## 5. PAUSING AND RESUMING AN ANIMATION:
+##
+## - The playback state of an animation can be toggled using
+## `toggle_playback()`.
+##
+## - Calling the method on a playing animation pauses it:
+##
+## ToolkitAnimator.toggle_playback(animation_id)
+##
+## - Calling it again resumes the animation from its paused state.
+##
+## - The method returns a String indicating the resulting playback
+## state: `"paused"` or `"playing"`.
+##
+# =================================
 
 # ========== REGISTRY ===============
 ## The preset registry serves as the central reference for all registered
@@ -426,8 +409,8 @@ func _preset_move(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!"
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
 	
@@ -467,8 +450,9 @@ func _preset_slide(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -518,8 +502,9 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -532,28 +517,61 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	
 	# Ensure that the target property and the target value uses the same value type
 	if not typeof(original_property_value) == typeof(params["target_offset"]):
-		push_error("Whoops! It looks like the specified target value doesn't match 
-		the type of the target property. 
-		Make sure both values use the same type!")
+		push_error("Whoops! It looks like the specified target value doesn't match " + 
+		"the type of the target property. " +
+		"Make sure both values use the same type!")
 		return
 	
-	# Execute the nudge animation by transitioning the target property
-	# from its original value to the specified target value
-	tween.tween_property(
-		params["target_node"],
-		params["target_property"],
-		params["target_offset"],
-		params["nudge_duration"]
-	).set_trans(params["nudge_trans"]).set_ease(params["nudge_ease"]).as_relative()
+	# Create a lambda function that handles both the nudge and return animations
+	var do_nudge = func(time: float):
+		# Track the current value
+		var current_value: Variant
+		# Calculate the target value reached after applying the nudge offset
+		var nudge_target_value = original_property_value + params["target_offset"]
+		# Calculate the offset required to return to the original value
+		var return_offset = original_property_value - nudge_target_value
+		
+		# Calculate the elapsed time within the nudge animation, clamped
+		# to its specified duration
+		var elapsed_nudge = clamp(time, 0.0, params["nudge_duration"])
+		# Calculate the elapsed time within the return animation, clamped
+		# to its specified duration
+		var elapsed_return = clamp(time - params["nudge_duration"], 0.0, params["return_duration"])
+		
+		# HANDLE NUDGE
+		if time <= params["nudge_duration"]:
+			current_value = Tween.interpolate_value(
+				original_property_value,
+				params["target_offset"],
+				elapsed_nudge,
+				params["nudge_duration"],
+				params["nudge_trans"],
+				params["nudge_ease"]
+			)
+		# HANDLE RETURN
+		else:
+			current_value = Tween.interpolate_value(
+				nudge_target_value,
+				return_offset,
+				elapsed_return,
+				params["return_duration"],
+				params["return_trans"],
+				params["return_ease"]
+			)
+		
+		# Apply the calculated value to the specified target property
+		params["target_node"].set_indexed(
+			params["target_property"],
+			current_value
+		)
 	
-	# Execute the return animation by transitioning the target property
-	# from the nudge back to its original value
-	tween.tween_property(
-		params["target_node"],
-		params["target_property"],
-		original_property_value,
-		params["return_duration"]
-	).set_trans(params["return_trans"]).set_ease(params["return_ease"])
+	# Execute the nudge animation
+	tween.tween_method(
+		do_nudge,
+		0.0,
+		params["nudge_duration"] + params["return_duration"],
+		params["nudge_duration"] + params["return_duration"]
+	)
 ## PRESET: SCALE
 ## Scales the target node towards a specified scale value.
 ##
@@ -577,8 +595,9 @@ func _preset_scale(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -620,8 +639,9 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -637,9 +657,9 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 		"counterclockwise":
 			final_angle = -params["target_angle"]
 		_:
-			push_error("It appears that an invalid rotation direction was provided!
-			The only valid ones are 'clockwise' and 'counterclockwise'!
-			Please use either one!")
+			push_error("It appears that an invalid rotation direction was provided! " +
+			"The only valid ones are 'clockwise' and 'counterclockwise'! " +
+			"Please use either one!")
 			return
 	
 	# Execute the animation
@@ -672,8 +692,9 @@ func _preset_fade(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -717,8 +738,9 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -779,8 +801,9 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -793,10 +816,10 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	
 	# Ensure that the target property's value is numeric
 	if not original_target_property is float and not original_target_property is int:
-		push_error("Please ensure that the target property you specified for the shake preset
-		contains a numeric value like a float or an integer! As the shake
-		operation requires a number to calculate and apply randomized offsets. 
-		Skipping operation for now.")
+		push_error("Please ensure that the target property you specified for the shake preset " +
+		"contains a numeric value like a float or an integer! As the shake " +
+		"operation requires a number to calculate and apply randomized offsets. " +
+		"Skipping operation for now.")
 		return
 	
 	# Store the previous shake frequency index to determine when a new shake should occur
@@ -852,29 +875,18 @@ func _preset_shake(tween: Tween, params: Dictionary):
 		params["duration"],
 		params["duration"]
 	)
-	
-	# Restore the property's original value once the animation finishes
-	# (This ensures that each loop starts from the original value of the property)
-	tween.tween_callback(
-		func():
-			params["target_node"].set_indexed(
-				params["target_property"],
-				original_target_property
-			)
-	)
 ## PRESET: WAVE
 ## Applies a periodic, sine-shaped offset to a specified property of the target node
-## (NOTE: The wave preset intentionally progresses linearly without easing and does not preserve
-## the target property's original value. As a result, a non-zero start phase will
-## not automatically return the sine output to 0.0 after playback.)
 ##
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
 ## - target_property: The specified property that will receive the sine-shaped offset.
-## - frequency: Controls the oscillation rate of the sine wave, measured in hertz.
+## - frequency: Determines how many oscillation occur per second, measured in hertz. (float)
 ## - amplitude: Determines the peak value of the sine-shaped offset.
 ## - start_phase: Defines the initial angular position of the sine wave, measured in degrees.
 ## - duration: Determines how long the sine wave runs.
+## - trans: The transition type used when the wave is being interpolated. (Tween.TransitionType)
+## - ease: The easing mode used used when the wave is being interpolated. (Tween.EasingType)
 ##
 ## (Operation Function)
 func _preset_wave(tween: Tween, params: Dictionary):
@@ -885,14 +897,17 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	]
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
-		"start_phase": 0.0
+		"start_phase": 0.0,
+		"trans": Tween.TRANS_LINEAR,
+		"ease": Tween.EASE_IN_OUT
 	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -905,10 +920,10 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	
 	# Ensure that the target property's value is numeric
 	if not original_target_property is float and not original_target_property is int:
-		push_error("Please ensure that the target property you specified for the wave preset
-		contains a numeric value like a float or an integer! As the wave
-		operation requires a number to apply the sine-shaped offset value.
-		Skipping operation for now.")
+		push_error("Please ensure that the target property you specified for the wave preset " +
+		"contains a numeric value like a float or an integer! As the wave " +
+		"operation requires a number to apply the sine-shaped offset value. " +
+		"Skipping operation for now.")
 		return
 	
 	# Define a lambda function that calculates the sine-shaped offset
@@ -916,8 +931,16 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	var do_wave = func(time: float):
 		# Retrieve the specified starting phase
 		var start_phase = deg_to_rad(params["start_phase"])
-		# Calculate the current oscillation phase based on elapsed playback time
-		var current_phase = start_phase + TAU * params["frequency"] * time
+		# Calculate the maximum oscillation phase based on the animation's duration
+		var maximum_phase = start_phase + TAU * params["frequency"] * params["duration"]
+		
+		# Calculate the total phase change throughout the animation
+		var phase_change = maximum_phase - start_phase
+		
+		# Calculate the current interpolated value of the current phase
+		var current_phase = Tween.interpolate_value(
+			start_phase, phase_change, time, params["duration"], params["trans"], params["ease"]
+		)
 		
 		# Calculate the sine-wave offset using the specified amplitude
 		var sine_offset = params["amplitude"] * sin(current_phase)
@@ -970,8 +993,9 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -981,8 +1005,8 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	
 	# Ensure that the provided path is a valid path
 	if not params["path"] is Path2D:
-		push_error("Please actually provide a valid path for the follow path preset!
-		It only takes in a Path2D node and a Path2D node only! Nothing in betweens.")
+		push_error("Please actually provide a valid path for the follow path preset! " +
+		"It only takes in a Path2D node and a Path2D node only! Nothing in betweens.")
 		return
 	
 	# Create an independent copy of the provided path to avoid modifying its original curve
@@ -1086,8 +1110,9 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Assign default values to optional parameters that haven't been specified
@@ -1117,8 +1142,9 @@ func _preset_emit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing!
-			Please check if you've defined '%s' correctly!" % parameter)
+			push_error("It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
 			return
 	
 	# Schedule the execution of the specified callable in the animation timeline
@@ -1268,10 +1294,10 @@ func stop_animation(
 ):
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("The animation you're trying to stop with the playback ID '%s'
-			doesn't appear to exist! It may have already finished playing, been stopped, 
-			or was never started in the first place.
-			Please double-check the playback ID and try again!"
+		push_error("The animation you're trying to stop with the playback ID '%s' " +
+			"doesn't appear to exist! It may have already finished playing, been stopped, " +
+			"or was never started in the first place. " +
+			"Please double-check the playback ID and try again!"
 		% playback_id)
 		return
 	
@@ -1288,10 +1314,10 @@ func toggle_playback(
 ) -> Variant:
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("The animation you're trying to toggle with the playback ID '%s'
-			doesn't appear to exist or is no longer active!
-			It may have already finished playing, been stopped, or was never started in the first place.
-			Please double-check the playback ID and try again!"
+		push_error("The animation you're trying to toggle with the playback ID '%s' " +
+			"doesn't appear to exist or is no longer active! " +
+			"It may have already finished playing, been stopped, or was never started in the first place. " +
+			"Please double-check the playback ID and try again!"
 		% playback_id)
 		return null
 	
@@ -1320,8 +1346,8 @@ func toggle_playback(
 ## (Helper Function)
 func _is_playback_id_valid(playback_id: String) -> bool:
 	if not playback_id.is_empty() and active_animations.has(playback_id):
-		push_error("The playback ID '%s' is already assigned to another animation!
-		Please choose a different one!" % playback_id)
+		push_error("The playback ID '%s' is already assigned to another animation! " +
+		"Please choose a different one!" % playback_id)
 		return false # Inform about the failed validation
 	
 	# Confirm that the playback ID is valid
@@ -1335,16 +1361,16 @@ func _is_animation_valid(
 ) -> bool:
 	# Ensure that the animation timeline is actually an array
 	if not timeline is Array:
-		push_error("STOP RIGHT THERE!! The timeline you provided for animation '%s' 
-		doesn't appear to be valid! It should be an array containing a collection of dictionaries. 
-		Please double-check the format and try again!"
+		push_error("STOP RIGHT THERE!! The timeline you provided for animation '%s' " +
+		"doesn't appear to be valid! It should be an array containing a collection of dictionaries. " +
+		"Please double-check the format and try again!"
 		% playback_id)
 		return false
 	
 	# Ensure the animation timeline contains at least one keyframe
 	if timeline.is_empty():
-		push_error("The animation you provided with the playback ID '%s' doesn't seem to contain anything!
-		Please provide a valid animation!" % playback_id)
+		push_error("The animation you provided with the playback ID '%s' doesn't seem to contain anything! " +
+		"Please provide a valid animation!" % playback_id)
 		return false # Inform about the failed validation
 	
 	# Iterate through each keyframe to validate its structure and contents
@@ -1354,15 +1380,15 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe follows the expected Dictionary structure
 		if not keyframe is Dictionary:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s'
-			doesn't appear to be a dictionary! Please follow the correct format for keyframes!"
+			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"doesn't appear to be a dictionary! Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe contains the required animation data
 		if keyframe.is_empty():
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s'
-			appears to be empty! Please follow the correct format for keyframes!"
+			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"appears to be empty! Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
@@ -1373,15 +1399,15 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe defines its animation type
 		if type == null:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s'
-			appears to be missing the 'type' value. Please follow the correct format for keyframes!"
+			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"appears to be missing the 'type' value. Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the animation type actually defines a supported type
 		elif type not in type_registry.keys():
-			push_error("The animation type specified in keyframe %s for playback ID '%s' is unsupported.
-			Please check for any typos and ensure that the animation type matches one of the supported types!"
+			push_error("The animation type specified in keyframe %s for playback ID '%s' is unsupported. " +
+			"Please check for any typos and ensure that the animation type matches one of the supported types!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
@@ -1389,30 +1415,30 @@ func _is_animation_valid(
 		if preset == null:
 			# Check whether the keyframe represents a delay operation
 			if not type == "delay":
-				push_error("Keyframe %s inside the animation you provided with the playback ID '%s'
-				doesn't seem to contain a 'preset' value. Please follow the correct format for keyframes!"
+				push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+				"doesn't seem to contain a 'preset' value. Please follow the correct format for keyframes!"
 				% [keyframe_idx, playback_id])
 				return false # Inform about the failed validation
 		
 		# Ensure the preset value is actually a valid preset
 		elif preset not in preset_registry.keys():
-			push_error("The preset type specified in keyframe %s for playback ID '%s' isn't valid.
-			Please check for any typos and use a valid preset type!"
+			push_error("The preset type specified in keyframe %s for playback ID '%s' isn't valid. " +
+			"Please check for any typos and use a valid preset type!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe defines its required animation parameters
 		if params == null:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s'
-			doesn't seem to contain the required animation parameters. 
+			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"doesn't seem to contain the required animation parameters. 
 			Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the provided animation parameters follow the expected Dictionary structure
 		elif not params is Dictionary:
-			push_error("The provided animation parameters inside keyframe %s within the animation '%s'
-			doesn't appear to be a dictionary. Please follow the correct format for keyframes!"
+			push_error("The provided animation parameters inside keyframe %s within the animation '%s' " +
+			"doesn't appear to be a dictionary. Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 	
@@ -1442,11 +1468,11 @@ func _apply_loops(
 	if loops < 0:
 		tween.set_loops()
 	elif loops == 0:
-		push_warning("You requested zero animation loops for an animation with the playback ID '%s'. 
-		That's not quite how this works! 
-		Please specify a positive number for a set number of loops, 
-		or a negative number for infinite looping.
-		For now, the animation will fall back to normal playback."
+		push_warning("You requested zero animation loops for an animation with the playback ID '%s'. " +
+		"That's not quite how this works! " +
+		"Please specify a positive number for a set number of loops, " +
+		"or a negative number for infinite looping. " +
+		"For now, the animation will fall back to normal playback."
 		% playback_id)
 	else:
 		tween.set_loops(loops)
@@ -1471,11 +1497,11 @@ func _get_resolved_target_node(
 		# Fall back to the provided default target if none was specified
 		if default_target == null:
 			# Abort resolution if neither a keyframe target nor a default target is available
-			push_error("Failed to retrive the target node! It looks like you forgot to assign it!
-			Keyframe %s doesn't specify a target, and no default target was provided 
-			for the animation with playback ID '%s'.
-			Please assign a target node and try again. 
-			Aborting animation playback."
+			push_error("Failed to retrive the target node! It looks like you forgot to assign it! " +
+			"Keyframe %s doesn't specify a target, and no default target was provided " +
+			"for the animation with playback ID '%s'. " +
+			"Please assign a target node and try again. " +
+			"Aborting animation playback."
 			% [keyframe_idx, playback_id])
 			return null
 		
@@ -1486,8 +1512,8 @@ func _get_resolved_target_node(
 	else:
 		# Ensure the specified target node isn't null before proceeding
 		if keyframe["params"]["target_node"] == null:
-			push_error("Looks like we couldn't find a suitable target node to work with in keyframe %s
-			within the animation with playback ID '%s'. Please actually assign a target node!"
+			push_error("Looks like we couldn't find a suitable target node to work with in keyframe %s " +
+			"within the animation with playback ID '%s'. Please actually assign a target node!"
 			% [keyframe_idx, playback_id])
 			return null
 		
@@ -1496,9 +1522,8 @@ func _get_resolved_target_node(
 	
 	# Ensure that the resolved node is valid 
 	if not resolved_target is Node or not is_instance_valid(resolved_target):
-		push_error("The target node specified in keyframe %s within the animation with playback ID '%s'
-			doesn't appear to be valid!
-			Please assign a valid target node and try again!"
+		push_error("The target node specified in keyframe %s within the animation with playback ID '%s' " +
+			"doesn't appear to be valid! Please assign a valid target node and try again!"
 			% [keyframe_idx, playback_id])
 		return null
 	
@@ -1520,10 +1545,10 @@ func _get_original_property_value(
 		
 		# Ensure that there's a defined target property
 		if target_property == null:
-			push_error("There's a missing target property in keyframe %s using the preset '%s' 
-				within the animation with the playback ID '%s'! 
-				The preset requires a target property to determine which node property to animate.
-				Please assign a valid target property and try again!"
+			push_error("There's a missing target property in keyframe %s using the preset '%s' " +
+				"within the animation with the playback ID '%s'! " +
+				"The preset requires a target property to determine which node property to animate. " +
+				"Please assign a valid target property and try again!"
 			% [keyframe_idx, preset, playback_id])
 			return {}
 		
@@ -1532,9 +1557,9 @@ func _get_original_property_value(
 		
 		# Ensure that the target node actually has the specified target property
 		if original_property_value == null:
-			push_error("The specified target property '%s' in keyframe %s using the preset '%s'
-				within the animation with playback ID '%s' doesn't exist on the target node!
-				Please check the property name and ensure it belongs to the specified node."
+			push_error("The specified target property '%s' in keyframe %s using the preset '%s' " +
+				"within the animation with playback ID '%s' doesn't exist on the target node! " +
+				"Please check the property name and ensure it belongs to the specified node."
 			% [target_property, keyframe_idx, preset, playback_id])
 			return {}
 		

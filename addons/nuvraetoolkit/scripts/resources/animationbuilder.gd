@@ -188,7 +188,9 @@ static func wave(
 	frequency: float = 1.0,
 	amplitude: float = 10.0,
 	duration: float = 0.01,
-	start_phase: float = 0.0
+	start_phase: float = 0.0,
+	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
+	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -199,7 +201,9 @@ static func wave(
 			"frequency": frequency,
 			"amplitude": amplitude,
 			"duration": duration,
-			"start_phase": start_phase
+			"start_phase": start_phase,
+			"trans": trans,
+			"ease": ease
 		}
 	}
 static func follow_path(

@@ -17,53 +17,167 @@ extends Node
 ## the same functionality.
 # ===============================
 
+
 # ========= USAGE ============
-## BASIC EXAMPLES:
+## USAGE:
+## - The Utilities system provides a collection of reusable functions
+## designed to simplify common operations across the game.
+##
+## - Its functions cover directory management, data handling,
+## property inspection, and resource loading.
+##
+## - All utility functions can be accessed globally through the
+## Toolkit Utilities autoload, allowing any game system to perform
+## common operations without repeatedly implementing the same logic.
+##
+## - Directory management functions allow developers to retrieve files
+## from specified directories, optionally filtering results by extension.
+##
+## - Directory scanning is available in two forms:
+##   1. get_files_on_dir(): Scans only the specified directory's
+##      immediate contents.
+##   2. get_files_on_dir_recursive(): Recursively scans the specified
+##      directory and all accessible nested subdirectories.
+##
+## - Both directory scanning functions optionally accept an Array
+## of file extensions to restrict the returned results.
+##
+## - If no extension whitelist is provided, all discovered files
+## are included regardless of their file format.
+##
+## - The ensure_dir_exists() function creates the specified directory
+## if it does not already exist, including any missing parent directories.
+##
+## - Data handling functions provide support for loading and saving
+## JSON files through Godot's built-in JSON and FileAccess functionality.
+##
+## - When loading JSON data, an expected Variant.Type must be provided
+## to validate the type of the parsed result.
+##
+## - If the parsed JSON data does not match the expected type,
+## the loading operation returns null.
+##
+## - JSON saving accepts any Variant that can be serialized through
+## JSON.stringify(), allowing Dictionaries, Arrays, and other
+## supported JSON-compatible values to be stored.
+##
+## - Property inspection allows developers to determine whether
+## a specified object exposes a particular property.
+##
+## - Property checks are performed through the target object's
+## property list rather than attempting to retrieve its current value.
+##
+## - Resource loading currently supports MP3, OGG Vorbis, and WAV
+## audio files, converting them into their corresponding AudioStream
+## resources.
+##
+## - The load_audio() function optionally accepts a looping argument
+## to configure the loaded audio stream's built-in looping behavior,
+## where supported by the audio format.
+##
+## BASIC EXAMPLE:
 ## DIRECTORY MANAGEMENT:
 ## - Retrieve all files within a directory:
 # var files = ToolkitUtilities.get_files_on_dir("res://assets")
+##
 ## - Retrieve all PNG files within a directory:
 # var images = ToolkitUtilities.get_files_on_dir("res://assets", ["png"])
+##
 ## - Retrieve all files within a directory and its nested subdirectories:
 # var files = ToolkitUtilities.get_files_on_dir_recursive("res://assets")
-## - Ensure that a directory exists, creating it if necessary:
+##
+## - Retrieve all OGG and WAV files recursively:
+# var audio_files = ToolkitUtilities.get_files_on_dir_recursive("res://audio", ["ogg", "wav"])
+##
+## - Ensure that a directory exists:
 # ToolkitUtilities.ensure_dir_exists("user://saves")
-
+##
 ## DATA HANDLING:
 ## - Load a JSON file and expect its contents to be a Dictionary:
 # var data = ToolkitUtilities.load_json("user://settings.json", TYPE_DICTIONARY)
+##
 ## - Load a JSON file and expect its contents to be an Array:
 # var data = ToolkitUtilities.load_json("user://maps.json", TYPE_ARRAY)
+##
 ## - Save a Dictionary as a JSON file:
 # ToolkitUtilities.save_json({"volume": 0.5, "fullscreen": true}, "user://settings.json")
-
+##
 ## PROPERTY INSPECTION:
 ## - Check whether a node exposes a specified property:
 # var has_modulate = ToolkitUtilities.has_property(target_node, "modulate")
-
+##
 ## RESOURCE LOADING:
 ## - Load an OGG audio file:
 # var audio = ToolkitUtilities.load_audio("res://audio/theme.ogg")
-## - Load an audio file with built-in looping enabled:
-# var audio = ToolkitUtilities.load_audio("res://audio/theme.ogg", true)
-
+##
+## - Load an MP3 audio file with built-in looping enabled:
+# var audio = ToolkitUtilities.load_audio("res://audio/theme.mp3", true)
+##
+## - Load a WAV audio file:
+# var audio = ToolkitUtilities.load_audio("res://audio/effect.wav")
+##
 ## IMPORTANT:
-# - Directory scanning functions return an empty Array if the specified
-# directory cannot be opened or contains no matching files.
-# - get_files_on_dir() only scans the specified directory's immediate
-# contents. Use get_files_on_dir_recursive() to include nested subdirectories.
-# - File extension whitelists are case-insensitive and can optionally include
-# a leading period (e.g. ["png", ".ogg", "JPG"]).
-# - ensure_dir_exists() creates missing directories and parent directories
-# recursively. Existing directories are left unchanged.
-# - load_json() returns null if the file cannot be opened, JSON parsing fails,
-# or the parsed result does not match the expected Variant.Type.
-# - save_json() creates a new file or overwrites the existing file's contents.
-# - load_audio() currently supports MP3, OGG Vorbis, and WAV files. Unsupported
-# formats or failed loading operations return null.
-# - Audio looping is configured through the loaded AudioStream resource itself.
-# - has_property() checks properties exposed through the target object's
-# property list and returns false if no matching property is found.
+## - Directory scanning functions return an empty Array if the specified
+## directory cannot be opened or contains no matching files.
+##
+## - get_files_on_dir() only scans the specified directory's immediate
+## contents. Use get_files_on_dir_recursive() to include files from
+## nested subdirectories.
+##
+## - Recursive directory scanning includes files from all accessible
+## nested directories.
+##
+## - File extension whitelists are case-insensitive and can optionally
+## include a leading period (e.g. ["png", ".ogg", "JPG"]).
+##
+## - Directory scanning does not explicitly exclude hidden files
+## or sort the returned results alphabetically.
+##
+## - ensure_dir_exists() creates missing directories and parent
+## directories recursively. Existing directories are left unchanged.
+##
+## - Directory creation failures are not explicitly reported by
+## ensure_dir_exists().
+##
+## - load_json() returns null if the file cannot be opened, JSON parsing
+## fails, or the parsed result does not match the expected Variant.Type.
+##
+## - save_json() creates a new file or overwrites the existing file's
+## contents. Existing data is not preserved when the file is overwritten.
+##
+## - save_json() does not automatically create missing parent directories.
+## Failed file-opening operations are not explicitly reported.
+##
+## - JSON serialization follows the behavior of Godot's JSON.stringify().
+## Values that cannot be represented appropriately in JSON may not
+## retain their original Variant representation when loaded again.
+##
+## - has_property() checks properties exposed through the target object's
+## property list and returns false if no matching property is found.
+##
+## - Property inspection only determines whether a property exists.
+## It does not verify whether the property is writable or whether
+## modifying it is supported.
+##
+## - has_property() expects a valid target object that exposes
+## get_property_list().
+##
+## - load_audio() currently supports MP3, OGG Vorbis, and WAV files.
+## Unsupported formats or failed loading operations return null.
+##
+## - MP3 and OGG Vorbis looping is configured through the loaded
+## AudioStream resource's built-in loop property.
+##
+## - WAV files use a dedicated LoopMode configuration rather than
+## the same boolean looping property supported by MP3 and OGG.
+##
+## - Passing true as the looping argument when loading a WAV file
+## produces a warning instead of configuring its loop mode.
+##
+## - WAV looping can instead be configured through the AudioStreamWAV
+## resource's loop_mode property or ToolkitAudio's
+## toggle_channel_loop() functionality after assigning the stream
+## to an audio channel.
 # ============================
 
 # ============= UTILITIES ==================
@@ -178,7 +292,6 @@ func ensure_dir_exists(dir_path: String):
 	
 	# Recursively create the target directory and any missing parent directories
 	DirAccess.make_dir_recursive_absolute(absolute_path)
-
 ## UTILITIES:
 ## Loads and parses a JSON file and returns the parsed content.
 ## (Returns null if the file cannot be opened, parsing fails, or the
@@ -222,7 +335,7 @@ func save_json(data: Variant, save_path: String):
 ## UTILITIES:
 ## Checks whether the specified target node exposes a property with the given property name
 ## (Utility Function)
-func has_property(target_node: Variant, property_name: StringName) -> bool:
+func has_property(target_node: Node, property_name: StringName) -> bool:
 	# Retrieve the list of properties exposed by the target node
 	for property in target_node.get_property_list():
 		# Check whether the current property matches the specified name
@@ -282,10 +395,10 @@ func load_audio(file_path: String, looping: bool = false) -> Variant:
 			
 			# Reject looping by default for .wav files
 			if looping:
-				push_warning("Unable to configure the looping mode directly on the provided .wav file.
-				But don't worry! You can use ToolkitAudio's toggle_channel_loop()
-				to change the looping mode of the audio channel instead!
-				This also allows you to choose between the different AudioStreamWAV.LoopMode options!")
+				push_warning("Unable to configure the looping mode directly on the provided .wav file. " +
+				"But don't worry! You can use ToolkitAudio's toggle_channel_loop() " +
+				"to change the looping mode of the audio channel instead! " +
+				"This also allows you to choose between the different AudioStreamWAV.LoopMode options!")
 			
 			return wav_stream
 	
