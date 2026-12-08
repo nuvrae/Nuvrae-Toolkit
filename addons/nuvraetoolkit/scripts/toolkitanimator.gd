@@ -438,8 +438,8 @@ func _preset_move(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -479,8 +479,8 @@ func _preset_slide(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -531,8 +531,8 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -624,8 +624,8 @@ func _preset_scale(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -668,8 +668,8 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -721,8 +721,8 @@ func _preset_fade(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -767,8 +767,8 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -830,8 +830,8 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -934,8 +934,8 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1022,8 +1022,8 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1139,8 +1139,8 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1171,8 +1171,8 @@ func _preset_emit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1196,8 +1196,8 @@ func _preset_snap(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1227,8 +1227,8 @@ func _preset_hold(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1277,8 +1277,8 @@ func _preset_curve(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("[Toolkit]: It appears that a required parameter is missing! " +
-			"Please check if you've defined '%s' correctly!"
+			push_error(("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
 	
@@ -1465,10 +1465,10 @@ func stop_animation(
 ):
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("[Toolkit]: The animation you're trying to stop with the playback ID '%s' " +
+		push_error(("[Toolkit]: The animation you're trying to stop with the playback ID '%s' " +
 			"doesn't appear to exist! It may have already finished playing, been stopped, " +
 			"or was never started in the first place. " +
-			"Please double-check the playback ID and try again!"
+			"Please double-check the playback ID and try again!")
 		% playback_id)
 		return
 	
@@ -1485,10 +1485,10 @@ func toggle_playback(
 ) -> Variant:
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("[Toolkit]: The animation you're trying to toggle with the playback ID '%s' " +
+		push_error(("[Toolkit]: The animation you're trying to toggle with the playback ID '%s' " +
 			"doesn't appear to exist or is no longer active! " +
 			"It may have already finished playing, been stopped, or was never started in the first place. " +
-			"Please double-check the playback ID and try again!"
+			"Please double-check the playback ID and try again!")
 		% playback_id)
 		return null
 	
@@ -1517,8 +1517,8 @@ func toggle_playback(
 ## (Helper Function)
 func _is_playback_id_valid(playback_id: String) -> bool:
 	if not playback_id.is_empty() and active_animations.has(playback_id):
-		push_error("[Toolkit]: The playback ID '%s' is already assigned to another animation! " +
-		"Please choose a different one!" % playback_id)
+		push_error(("[Toolkit]: The playback ID '%s' is already assigned to another animation! " +
+		"Please choose a different one!") % playback_id)
 		return false # Inform about the failed validation
 	
 	# Confirm that the playback ID is valid
@@ -1532,16 +1532,16 @@ func _is_animation_valid(
 ) -> bool:
 	# Ensure that the animation timeline is actually an array
 	if not timeline is Array:
-		push_error("[Toolkit]: STOP RIGHT THERE!! The timeline you provided for animation '%s' " +
+		push_error(("[Toolkit]: STOP RIGHT THERE!! The timeline you provided for animation '%s' " +
 		"doesn't appear to be valid! It should be an array containing a collection of dictionaries. " +
-		"Please double-check the format and try again!"
+		"Please double-check the format and try again!")
 		% playback_id)
 		return false
 	
 	# Ensure the animation timeline contains at least one keyframe
 	if timeline.is_empty():
-		push_error("[Toolkit]: The animation you provided with the playback ID '%s' doesn't seem to contain anything! " +
-		"Please provide a valid animation!" % playback_id)
+		push_error(("[Toolkit]: The animation you provided with the playback ID '%s' doesn't seem to contain anything! " +
+		"Please provide a valid animation!") % playback_id)
 		return false # Inform about the failed validation
 	
 	# Iterate through each keyframe to validate its structure and contents
@@ -1551,15 +1551,15 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe follows the expected Dictionary structure
 		if not keyframe is Dictionary:
-			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
-			"doesn't appear to be a dictionary! Please follow the correct format for keyframes!"
+			push_error(("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"doesn't appear to be a dictionary! Please follow the correct format for keyframes!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe contains the required animation data
 		if keyframe.is_empty():
-			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
-			"appears to be empty! Please follow the correct format for keyframes!"
+			push_error(("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"appears to be empty! Please follow the correct format for keyframes!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
@@ -1570,15 +1570,15 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe defines its animation type
 		if type == null:
-			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
-			"appears to be missing the 'type' value. Please follow the correct format for keyframes!"
+			push_error(("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			"appears to be missing the 'type' value. Please follow the correct format for keyframes!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the animation type actually defines a supported type
 		elif type not in type_registry.keys():
-			push_error("[Toolkit]: The animation type specified in keyframe %s for playback ID '%s' is unsupported. " +
-			"Please check for any typos and ensure that the animation type matches one of the supported types!"
+			push_error(("[Toolkit]: The animation type specified in keyframe %s for playback ID '%s' is unsupported. " +
+			"Please check for any typos and ensure that the animation type matches one of the supported types!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
@@ -1586,30 +1586,30 @@ func _is_animation_valid(
 		if preset == null:
 			# Check whether the keyframe represents a delay operation
 			if not type == "delay":
-				push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
-				"doesn't seem to contain a 'preset' value. Please follow the correct format for keyframes!"
+				push_error(("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
+				"doesn't seem to contain a 'preset' value. Please follow the correct format for keyframes!")
 				% [keyframe_idx, playback_id])
 				return false # Inform about the failed validation
 		
 		# Ensure the preset value is actually a valid preset
 		elif preset not in preset_registry.keys():
-			push_error("[Toolkit]: The preset type specified in keyframe %s for playback ID '%s' isn't valid. " +
-			"Please check for any typos and use a valid preset type!"
+			push_error(("[Toolkit]: The preset type specified in keyframe %s for playback ID '%s' isn't valid. " +
+			"Please check for any typos and use a valid preset type!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe defines its required animation parameters
 		if params == null:
-			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			push_error(("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 			"doesn't seem to contain the required animation parameters. 
-			Please follow the correct format for keyframes!"
+			Please follow the correct format for keyframes!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the provided animation parameters follow the expected Dictionary structure
 		elif not params is Dictionary:
-			push_error("[Toolkit]: The provided animation parameters inside keyframe %s within the animation '%s' " +
-			"doesn't appear to be a dictionary. Please follow the correct format for keyframes!"
+			push_error(("[Toolkit]: The provided animation parameters inside keyframe %s within the animation '%s' " +
+			"doesn't appear to be a dictionary. Please follow the correct format for keyframes!")
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 	
@@ -1639,11 +1639,11 @@ func _apply_loops(
 	if loops < 0:
 		tween.set_loops()
 	elif loops == 0:
-		push_warning("[Toolkit]: You requested zero animation loops for an animation with the playback ID '%s'. " +
+		push_warning(("[Toolkit]: You requested zero animation loops for an animation with the playback ID '%s'. " +
 		"That's not quite how this works! " +
 		"Please specify a positive number for a set number of loops, " +
 		"or a negative number for infinite looping. " +
-		"For now, the animation will fall back to normal playback."
+		"For now, the animation will fall back to normal playback.")
 		% playback_id)
 	else:
 		tween.set_loops(loops)
@@ -1668,11 +1668,11 @@ func _get_resolved_target_node(
 		# Fall back to the provided default target if none was specified
 		if default_target == null:
 			# Abort resolution if neither a keyframe target nor a default target is available
-			push_error("[Toolkit]: Failed to retrive the target node! It looks like you forgot to assign it! " +
+			push_error(("[Toolkit]: Failed to retrive the target node! It looks like you forgot to assign it! " +
 			"Keyframe %s doesn't specify a target, and no default target was provided " +
 			"for the animation with playback ID '%s'. " +
 			"Please assign a target node and try again. " +
-			"Aborting animation playback."
+			"Aborting animation playback.")
 			% [keyframe_idx, playback_id])
 			return null
 		
@@ -1683,8 +1683,8 @@ func _get_resolved_target_node(
 	else:
 		# Ensure the specified target node isn't null before proceeding
 		if keyframe["params"]["target_node"] == null:
-			push_error("[Toolkit]: Looks like we couldn't find a suitable target node to work with in keyframe %s " +
-			"within the animation with playback ID '%s'. Please actually assign a target node!"
+			push_error(("[Toolkit]: Looks like we couldn't find a suitable target node to work with in keyframe %s " +
+			"within the animation with playback ID '%s'. Please actually assign a target node!")
 			% [keyframe_idx, playback_id])
 			return null
 		
@@ -1693,8 +1693,8 @@ func _get_resolved_target_node(
 	
 	# Ensure that the resolved node is valid 
 	if not resolved_target is Node or not is_instance_valid(resolved_target):
-		push_error("[Toolkit]: The target node specified in keyframe %s within the animation with playback ID '%s' " +
-			"doesn't appear to be valid! Please assign a valid target node and try again!"
+		push_error(("[Toolkit]: The target node specified in keyframe %s within the animation with playback ID '%s' " +
+			"doesn't appear to be valid! Please assign a valid target node and try again!")
 			% [keyframe_idx, playback_id])
 		return null
 	
@@ -1716,10 +1716,10 @@ func _get_original_property_value(
 		
 		# Ensure that there's a defined target property
 		if target_property == null:
-			push_error("[Toolkit]: There's a missing target property in keyframe %s using the preset '%s' " +
+			push_error(("[Toolkit]: There's a missing target property in keyframe %s using the preset '%s' " +
 				"within the animation with the playback ID '%s'! " +
 				"The preset requires a target property to determine which node property to animate. " +
-				"Please assign a valid target property and try again!"
+				"Please assign a valid target property and try again!")
 			% [keyframe_idx, preset, playback_id])
 			return {}
 		
@@ -1728,9 +1728,9 @@ func _get_original_property_value(
 		
 		# Ensure that the target node actually has the specified target property
 		if original_property_value == null:
-			push_error("[Toolkit]: The specified target property '%s' in keyframe %s using the preset '%s' " +
+			push_error(("[Toolkit]: The specified target property '%s' in keyframe %s using the preset '%s' " +
 				"within the animation with playback ID '%s' doesn't exist on the target node! " +
-				"Please check the property name and ensure it belongs to the specified node."
+				"Please check the property name and ensure it belongs to the specified node.")
 			% [target_property, keyframe_idx, preset, playback_id])
 			return {}
 		

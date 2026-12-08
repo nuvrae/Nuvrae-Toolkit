@@ -246,9 +246,9 @@ func play_on_channel(
 		
 		 # Ensure that a available channel was found
 		if target_channel == null:
-			push_warning("[Toolkit]: It seems that we couldn't find an available audio channel in '%s' " +
+			push_warning(("[Toolkit]: It seems that we couldn't find an available audio channel in '%s' " +
 			"to play your requested audio in! Please ensure that" +
-			"there's an available channel before trying again."
+			"there's an available channel before trying again.")
 			% audio_group)
 			return
 	# Otherwise use the specified channel idx
@@ -257,15 +257,15 @@ func play_on_channel(
 	
 	# Exit early if an audio source is already playing through our target channel
 	if target_channel.playing:
-		push_error("[Toolkit]: Channel %d inside the %s audio group is already playing an audio! " +
-		"Stop the current playback first before assigning a new audio source"
+		push_error(("[Toolkit]: Channel %d inside the %s audio group is already playing an audio! " +
+		"Stop the current playback first before assigning a new audio source")
 		% [channel_idx, audio_group])
 		return
 	
 	# Exit early if the provided audio source isn't valid
 	if audio == null:
-		push_error("[Toolkit]: The audio source provided on channel %d inside the %s audio group appears to not exist! " +
-		"Please assign a valid audio source!"
+		push_error(("[Toolkit]: The audio source provided on channel %d inside the %s audio group appears to not exist! " +
+		"Please assign a valid audio source!")
 		% [channel_idx, audio_group])
 		return
 	
@@ -295,8 +295,8 @@ func stop_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive!" +
-		"Skipping operation."
+		push_warning(("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive!" +
+		"Skipping operation.")
 		% channel_idx)
 		return
 	
@@ -323,8 +323,8 @@ func toggle_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
-		"Skipping operation."
+		push_warning(("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
+		"Skipping operation.")
 		% channel_idx)
 		return null
 	
@@ -356,8 +356,8 @@ func toggle_channel_loop(
 	
 	# Exit early if the target channel has no assigned audio source
 	if target_channel.stream == null:
-		push_warning("[Toolkit]: You tried chaning the loop behavior of channel %s inside the %s audio group, " +
-		"but it doesn't have an assigned audio source. Skipping operation."
+		push_warning(("[Toolkit]: You tried chaning the loop behavior of channel %s inside the %s audio group, " +
+		"but it doesn't have an assigned audio source. Skipping operation.")
 		% [channel_idx, audio_group])
 		return
 	
@@ -441,8 +441,8 @@ func connect_channel_signal(
 	
 	# Check whether the specified signal is actually valid
 	if not target_channel.has_signal(signal_name):
-		push_error("[Toolkit]: You're trying to connect a signal from channel %s that isn't valid! " +
-		"Verify the signal name and check for any typos!"
+		push_error(("[Toolkit]: You're trying to connect a signal from channel %s that isn't valid! " +
+		"Verify the signal name and check for any typos!")
 		% channel_idx)
 		return
 	
@@ -450,8 +450,8 @@ func connect_channel_signal(
 	if not target_channel.is_connected(signal_name, target_callable):
 		target_channel.connect(signal_name, target_callable)
 	else:
-		push_warning("[Toolkit]: You're trying to connect a signal from channel %s that's already connected! " +
-		"Skipping operation."
+		push_warning(("[Toolkit]: You're trying to connect a signal from channel %s that's already connected! " +
+		"Skipping operation.")
 		% channel_idx)
 ## CHANNEL CONTROL:
 ## Disconnects a specified audio channel signal to a target callable function
@@ -474,8 +474,8 @@ func disconnect_channel_signal(
 	
 	# Check whether the specified signal is actually valid
 	if not target_channel.has_signal(signal_name):
-		push_error("[Toolkit]: You're trying to diconnect a signal from channel %s that isn't valid! " +
-		"Verify the signal name and check for any typos!"
+		push_error(("[Toolkit]: You're trying to diconnect a signal from channel %s that isn't valid! " +
+		"Verify the signal name and check for any typos!")
 		% channel_idx)
 		return
 	
@@ -483,8 +483,8 @@ func disconnect_channel_signal(
 	if target_channel.is_connected(signal_name, target_callable):
 		target_channel.disconnect(signal_name, target_callable)
 	else:
-		push_warning("[Toolkit]: You're trying to disconnect a signal from channel %s that isn't actually connected! " +
-		"Skipping operation."
+		push_warning(("[Toolkit]: You're trying to disconnect a signal from channel %s that isn't actually connected! " +
+		"Skipping operation.")
 		% channel_idx)
 ## CHANNEL CONTROL:
 ## Returns the playback progress of an audio channel
@@ -505,8 +505,8 @@ func get_playback_progress(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("[Toolkit]: Channel %s: You tried retrieving the playback progress of a channel that isn't active! " +
-		"Skipping operation."
+		push_warning(("[Toolkit]: Channel %s: You tried retrieving the playback progress of a channel that isn't active! " +
+		"Skipping operation.")
 		% channel_idx)
 		return -1.0
 	
@@ -537,8 +537,8 @@ func change_playback_progress(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning("[Toolkit]: Channel %s: You tried changing the playback progress of a channel that isn't active! " +
-		"Skipping operation."
+		push_warning(("[Toolkit]: Channel %s: You tried changing the playback progress of a channel that isn't active! " +
+		"Skipping operation.")
 		% channel_idx)
 		return -1.0
 	
@@ -614,15 +614,15 @@ func channel_exists(
 		return true
 	# Check whether the specified audio group exists within the audio channel registry
 	if not audio_channels.has(audio_group):
-		push_error("[Toolkit]: The audio group %s doesn't seem to exist! " +
-		"Make sure there isn't any typos or verify whether this audio group is actually valid"
+		push_error(("[Toolkit]: The audio group %s doesn't seem to exist! " +
+		"Make sure there isn't any typos or verify whether this audio group is actually valid")
 		% audio_group)
 		return false # Inform about the failed validation
 	
 	# Check whether the specified channel exists within the requested audio group
 	if not audio_channels[audio_group].has(channel_idx):
-		push_error("[Toolkit]: Channel %d doesn't seem to exist inside the %s audio group. " +
-		"Are you sure you entered the right channel ID?"
+		push_error(("[Toolkit]: Channel %d doesn't seem to exist inside the %s audio group. " +
+		"Are you sure you entered the right channel ID?")
 		% [channel_idx, audio_group])
 		return false # Inform about the failed validation
 	
