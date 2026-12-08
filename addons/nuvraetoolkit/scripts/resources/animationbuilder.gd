@@ -7,11 +7,20 @@ extends RefCounted
 # =======================================
 
 # ========== ANIMATION BUILDERS ================
+static func delay(
+	duration: float = 0.01,
+) -> Dictionary:
+	return {
+		"type": "delay",
+		"params": {
+			"duration": duration
+		}
+	}
 static func move(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null, 
 	target_position: Vector2 = Vector2.ZERO, 
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -28,10 +37,10 @@ static func move(
 	}
 static func slide(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null, 
 	distance: float = 0.0,
 	direction: Vector2 = Vector2.ZERO, 
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -76,9 +85,9 @@ static func nudge(
 	}
 static func scale(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null,
 	target_scale: Vector2 = Vector2.ONE,
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -95,10 +104,10 @@ static func scale(
 	}
 static func rotate(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null,
 	target_angle: float = 0.0,
 	rotation_direction: String = "clockwise",
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -116,9 +125,9 @@ static func rotate(
 	}
 static func fade(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null,
 	target_opacity: float = 1.0,
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -135,12 +144,12 @@ static func fade(
 	}
 static func orbit(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null,
 	center_point: Vector2 = Vector2.ZERO,
 	radius: float = 100.0,
 	orbit_angle: float = 0.0,
 	rotation_speed_deg: float = 360.0,
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -160,11 +169,11 @@ static func orbit(
 	}
 static func shake(
 	type: String = "sequential",
-	target_node: Node = null,
+	duration: float = 0.01,
 	target_property: NodePath = NodePath(),
+	target_node: Node = null,
 	intensity: float = 10.0,
 	frequency: float = 20.0,
-	duration: float = 0.01,
 	decay_trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	decay_ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -183,11 +192,11 @@ static func shake(
 	}
 static func wave(
 	type: String = "sequential",
-	target_node: Node = null,
+	duration: float = 0.01,
 	target_property: NodePath = NodePath(),
+	target_node: Node = null,
 	frequency: float = 1.0,
 	amplitude: float = 10.0,
-	duration: float = 0.01,
 	start_phase: float = 0.0,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
@@ -208,13 +217,13 @@ static func wave(
 	}
 static func follow_path(
 	type: String = "sequential",
+	duration: float = 0.01,
 	target_node: Node = null,
 	path: Path2D = null,
 	start_progress: float = 0.0,
 	end_progress: float = 1.0,
 	follow_rotation: bool = false,
 	wrap_around: bool = false,
-	duration: float = 0.01,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT,
 ) -> Dictionary:
@@ -235,10 +244,10 @@ static func follow_path(
 	}
 static func change_property(
 	type: String = "sequential",
-	target_node: Node = null,
-	target_property: NodePath = NodePath(),
-	target_value: Variant = null,
 	duration: float = 0.01,
+	target_property: NodePath = NodePath(),
+	target_node: Node = null,
+	target_value: Variant = null,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT
 ) -> Dictionary:
@@ -263,6 +272,57 @@ static func emit(
 		"preset": "emit",
 		"params": {
 			"target_callable": target_callable
+		}
+	}
+static func snap(
+	type: String = "sequential",
+	target_node: Node = null,
+	target_property: NodePath = NodePath(),
+	target_value: Variant = null
+) -> Dictionary:
+	return {
+		"type": type,
+		"preset": "snap",
+		"params": {
+			"target_node": target_node,
+			"target_property": target_property,
+			"target_value": target_value
+		}
+	}
+static func hold(
+	type: String = "sequential",
+	target_node: Node = null,
+	target_property: NodePath = NodePath(),
+	target_value: Variant = null,
+	hold_duration: float = 0.01
+) -> Dictionary:
+	return {
+		"type": type,
+		"preset": "hold",
+		"params": {
+			"target_node": target_node,
+			"target_property": target_property,
+			"target_value": target_value,
+			"hold_duration": hold_duration
+		}
+	}
+static func curve(
+	type: String = "sequential",
+	target_node: Node = null,
+	target_property: NodePath = NodePath(),
+	target_value: Variant = null,
+	duration: float = 0.01,
+	custom_curve: Curve = null
+) -> Dictionary:
+	return {
+		"type": type,
+		"preset": "curve",
+		"params": {
+			"target_node": target_node,
+			"target_property": target_property,
+			"target_value": target_value,
+			"duration": duration,
+			"custom_curve": custom_curve
 		}
 	}
 # ==============================================

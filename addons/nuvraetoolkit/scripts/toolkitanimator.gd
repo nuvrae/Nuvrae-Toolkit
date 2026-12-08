@@ -55,7 +55,7 @@ extends Node
 ## - Creating an animation timeline using the Animation Builder:
 ##
 ##   var timeline = [
-##       ToolkitAnimator.Builder.wave("sequential", $ColorRect, "position:x", 1.0, 100.0, 1.0)
+##       ToolkitAnimator.Builder.wave("sequential", 1.0, "position:x", $ColorRect, 1.0, 100.0)
 ##   ]
 ##
 ##   ToolkitAnimator.play_animation(timeline, "", -1)
@@ -173,6 +173,23 @@ extends Node
 ##
 ## - The `emit` preset operates independently of target nodes and
 ## property tracking.
+##
+## - The `snap` preset can't loop infinitely by itself and produces a loop error.
+##
+## - `snap` automatically snaps a node's property to the specified value with no
+## interpolation or tweening.
+##
+## - The `hold` preset instantly snaps a property to a specified value and returns instantly to
+## its original value after a set amount of duration.
+## 
+## - The `hold` preset captures the property's original value when its keyframe
+## is reached. Meaning external changes are ignored and overwritten when the property is restored.
+##
+## - The `curve` preset allows users to manipulate an interpolation using a curve resource.
+## so naturally it can't take in transition or easing types.
+## 
+## - `curve` uses lerp() internally, so it only works on lerp-able property types: 
+## floats, int, vectors, and colors. Though I generally wouldn't pass an integer.
 ##
 ## - Stopping an animation kills its active tween and releases its
 ## playback ID. It does not automatically restore modified properties.
@@ -363,6 +380,18 @@ var preset_registry: Dictionary = {
 	"emit": {
 		"callable": _preset_emit,
 		"target_property": "independent"
+	},
+	"snap": {
+		"callable": _preset_snap,
+		"target_property": "dynamic"
+	},
+	"hold": {
+		"callable": _preset_hold,
+		"target_property": "dynamic"
+	},
+	"curve": {
+		"callable": _preset_curve,
+		"target_property": "dynamic"
 	}
 }
 ## The type registry defines the supported animation types and their
@@ -403,13 +432,13 @@ func _preset_move(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
 	}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -450,7 +479,7 @@ func _preset_slide(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -502,7 +531,7 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -517,13 +546,13 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 	
 	# Ensure that the target property and the target value uses the same value type
 	if not typeof(original_property_value) == typeof(params["target_offset"]):
-		push_error("Whoops! It looks like the specified target value doesn't match " + 
+		push_error("[Toolkit]: Whoops! It looks like the specified target value doesn't match " + 
 		"the type of the target property. " +
 		"Make sure both values use the same type!")
 		return
 	
 	# Create a lambda function that handles both the nudge and return animations
-	var do_nudge = func(time: float):
+	var do_nudge = func(elapsed_time: float):
 		# Track the current value
 		var current_value: Variant
 		# Calculate the target value reached after applying the nudge offset
@@ -533,13 +562,13 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		
 		# Calculate the elapsed time within the nudge animation, clamped
 		# to its specified duration
-		var elapsed_nudge = clamp(time, 0.0, params["nudge_duration"])
+		var elapsed_nudge = clamp(elapsed_time, 0.0, params["nudge_duration"])
 		# Calculate the elapsed time within the return animation, clamped
 		# to its specified duration
-		var elapsed_return = clamp(time - params["nudge_duration"], 0.0, params["return_duration"])
+		var elapsed_return = clamp(elapsed_time - params["nudge_duration"], 0.0, params["return_duration"])
 		
 		# HANDLE NUDGE
-		if time <= params["nudge_duration"]:
+		if elapsed_time <= params["nudge_duration"]:
 			current_value = Tween.interpolate_value(
 				original_property_value,
 				params["target_offset"],
@@ -595,7 +624,7 @@ func _preset_scale(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -639,7 +668,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -657,7 +686,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 		"counterclockwise":
 			final_angle = -params["target_angle"]
 		_:
-			push_error("It appears that an invalid rotation direction was provided! " +
+			push_error("[Toolkit]: It appears that an invalid rotation direction was provided! " +
 			"The only valid ones are 'clockwise' and 'counterclockwise'! " +
 			"Please use either one!")
 			return
@@ -692,7 +721,7 @@ func _preset_fade(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -738,7 +767,7 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -801,7 +830,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -812,11 +841,11 @@ func _preset_shake(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the current original value of the specified property before any modifications
-	var original_target_property = params["target_node"].get_indexed(params["target_property"])
+	var original_property_value = params["target_node"].get_indexed(params["target_property"])
 	
 	# Ensure that the target property's value is numeric
-	if not original_target_property is float and not original_target_property is int:
-		push_error("Please ensure that the target property you specified for the shake preset " +
+	if not original_property_value is float and not original_property_value is int:
+		push_error("[Toolkit]: Please ensure that the target property you specified for the shake preset " +
 		"contains a numeric value like a float or an integer! As the shake " +
 		"operation requires a number to calculate and apply randomized offsets. " +
 		"Skipping operation for now.")
@@ -831,10 +860,10 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	
 	# Create a lambda function responsible for generating and applying randomized shake offsets
 	# at the specified frequency intervals
-	var do_shake = func(time: float):
+	var do_shake = func(elapsed_time: float):
 		# Calculate the current shake index based on the elapsed playback time
 		# and the specified frequency
-		var shake_idx = floori(time * params["frequency"])
+		var shake_idx = floori(elapsed_time * params["frequency"])
 		
 		# Calculate the remaining shake intensity based on the decay progress
 		var current_intensity: float = lerp(
@@ -853,7 +882,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 			# Apply the generated randomized shake offsets to the target property
 			params["target_node"].set_indexed(
 				params["target_property"], 
-				original_target_property + shake_offset
+				original_property_value + shake_offset
 			)
 	
 	# Create another lambda function responsible for updating the shared decay progress
@@ -905,7 +934,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -916,11 +945,11 @@ func _preset_wave(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the current original value of the specified property before any modifications
-	var original_target_property = params["target_node"].get_indexed(params["target_property"])
+	var original_property_value = params["target_node"].get_indexed(params["target_property"])
 	
 	# Ensure that the target property's value is numeric
-	if not original_target_property is float and not original_target_property is int:
-		push_error("Please ensure that the target property you specified for the wave preset " +
+	if not original_property_value is float and not original_property_value is int:
+		push_error("[Toolkit]: Please ensure that the target property you specified for the wave preset " +
 		"contains a numeric value like a float or an integer! As the wave " +
 		"operation requires a number to apply the sine-shaped offset value. " +
 		"Skipping operation for now.")
@@ -928,7 +957,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	
 	# Define a lambda function that calculates the sine-shaped offset
 	# and applies it to the target property
-	var do_wave = func(time: float):
+	var do_wave = func(elapsed_time: float):
 		# Retrieve the specified starting phase
 		var start_phase = deg_to_rad(params["start_phase"])
 		# Calculate the maximum oscillation phase based on the animation's duration
@@ -939,7 +968,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 		
 		# Calculate the current interpolated value of the current phase
 		var current_phase = Tween.interpolate_value(
-			start_phase, phase_change, time, params["duration"], params["trans"], params["ease"]
+			start_phase, phase_change, elapsed_time, params["duration"], params["trans"], params["ease"]
 		)
 		
 		# Calculate the sine-wave offset using the specified amplitude
@@ -948,7 +977,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 		# Apply the calculated offset to the target property's original value
 		params["target_node"].set_indexed(
 			params["target_property"], 
-			original_target_property + sine_offset
+			original_property_value + sine_offset
 		)
 	
 	# Animate the sine wave across its full duration
@@ -993,7 +1022,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -1005,7 +1034,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 	
 	# Ensure that the provided path is a valid path
 	if not params["path"] is Path2D:
-		push_error("Please actually provide a valid path for the follow path preset! " +
+		push_error("[Toolkit]: Please actually provide a valid path for the follow path preset! " +
 		"It only takes in a Path2D node and a Path2D node only! Nothing in betweens.")
 		return
 	
@@ -1110,7 +1139,7 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -1142,7 +1171,7 @@ func _preset_emit(tween: Tween, params: Dictionary):
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
 		if parameter not in params:
-			push_error("It appears that a required parameter is missing! " +
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
 			"Please check if you've defined '%s' correctly!"
 			% parameter)
 			return
@@ -1150,6 +1179,148 @@ func _preset_emit(tween: Tween, params: Dictionary):
 	# Schedule the execution of the specified callable in the animation timeline
 	tween.tween_callback(
 		params["target_callable"]
+	)
+## PRESET: SNAP
+## Snaps the target node's target property into the specified value.
+##
+## PARAMETERS:
+## - target_node: The node that has the target property.
+## - target_property: The property to snap to the specified value to.
+## - target_value: The specified value for the snap.
+##
+## (Operation Function)
+func _preset_snap(tween: Tween, params: Dictionary):
+	# Define the parameters required for the animation to execute
+	var required_parameters = ["target_property", "target_value"]
+	
+	# Validate that all required parameters have been provided
+	for parameter in required_parameters:
+		if parameter not in params:
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
+			return
+	
+	# Snap the target property to the specified value
+	tween.tween_callback(
+		func():
+			params["target_node"].set_indexed(
+				params["target_property"],
+				params["target_value"]
+		)
+	)
+## PRESET: SNAP
+## Instantly snaps a target property to a specified value and holds it there for a
+## specified amount of duration before returning instantly to its original value.
+##
+## PARAMETERS:
+## - target_node: The node that has the target property.
+## - target_property: The target property that will snap to the specified value before returning.
+## - target_value: The specified value to snap and hold.
+## - hold_duration: How long the property stays to the target value before returning to its original value.
+##
+## (Operation Function)
+func _preset_hold(tween: Tween, params: Dictionary):
+	# Define the parameters required for the animation to execute
+	var required_parameters = ["target_property", "target_value", "hold_duration"]
+	
+	# Validate that all required parameters have been provided
+	for parameter in required_parameters:
+		if parameter not in params:
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
+			return
+	
+	# Retrieve the original value of the specified property before any modifications
+	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	
+	# Create a lambda function that handles the snap, holding, and return
+	var do_hold = func(elapsed_time: float):
+		# If the current elapsed time is below the hold duration, snap and hold to the target value
+		if elapsed_time < params["hold_duration"]:
+			params["target_node"].set_indexed(
+				params["target_property"],
+				params["target_value"]
+			)
+		# Otherwise return to the original value
+		else:
+			params["target_node"].set_indexed(
+				params["target_property"],
+				original_property_value
+			)
+	
+	# Execute the hold
+	tween.tween_method(
+		do_hold,
+		0.0,
+		params["hold_duration"],
+		params["hold_duration"]
+	)
+## PRESET: CURVE
+## Interpolates a node's property towards a specified target value using a
+## custom interpolation curve.
+## (NOTE: THIS PRESET DOES NOT USE BUILT-IN TRANSITION OR EASING TYPES)
+##
+## PARAMETERS:
+## - target_node: The node that has the target property.
+## - target_property: The property to be interpolated.
+## - target_value: The value to interpolate towards.
+## - duration: How long the interpolation takes.
+## - custom_curve: The custom curve resource used to control the interpolation. (Curve)
+##
+## (Operation Function)
+func _preset_curve(tween: Tween, params: Dictionary):
+	# Define the parameters required for the animation to execute
+	var required_parameters = ["target_property", "target_value", "duration", "custom_curve"]
+	
+	# Validate that all required parameters have been provided
+	for parameter in required_parameters:
+		if parameter not in params:
+			push_error("[Toolkit]: It appears that a required parameter is missing! " +
+			"Please check if you've defined '%s' correctly!"
+			% parameter)
+			return
+	
+	# Retrieve the original value of the specified property before any modifications
+	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	
+	# Ensure that the target property is lerp-able
+	if not typeof(original_property_value) in [
+		TYPE_FLOAT, TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2I,
+		TYPE_VECTOR3, TYPE_VECTOR3I, TYPE_COLOR,
+	]:
+		push_error("[Toolkit]: The curve preset requires a property that can be lerped with lerp()! " + 
+		"This includes: floats, integers, vectors, and colors. " + 
+		"Please make sure that the property you're trying to interpolate " +
+		"matches those value types!")
+		return
+	
+	# Ensure that the supplied curve is actually valid
+	if params["custom_curve"] == null or not is_instance_valid(params["custom_curve"]):
+		push_error("[Toolkit]: Please supply a valid curve resource to the curve preset! " + 
+		"Skipping operation for now.")
+		return
+	
+	# Create a lambda function that interpolates the target property over to the specified target value
+	# using the supplied custom interpolation curve.
+	var do_curve = func(elapsed_time: float):
+		# Turn the elapsed time into a normalized value (0.0-1.0)
+		var normalized_time = elapsed_time / params["duration"]
+		# Sample the custom curve to determine the interpolation progress
+		var curve_progress = params["custom_curve"].sample_baked(normalized_time)
+		# Interpolate the target property using the calculated curve progress
+		params["target_node"].set_indexed(
+			params["target_property"],
+			lerp(original_property_value, params["target_value"], curve_progress)
+		)
+	
+	# Execute the interpolation
+	tween.tween_method(
+		do_curve,
+		0.0,
+		params["duration"],
+		params["duration"]
 	)
 #endregion
 # ========================================
@@ -1164,8 +1335,8 @@ func _preset_emit(tween: Tween, params: Dictionary):
 ## (Main Function)
 func play_animation(
 	animation: Variant, # The animation to be executed (AnimatorData or raw array)
-	playback_id: String = "", # The unique identifier assigned to the animation for playback tracking and management
 	loops: int = 1, # The number of times the animation should be played
+	playback_id: String = "", # The unique identifier assigned to the animation for playback tracking and management
 	default_target: Variant = null, # The fallback target when a target node isn't specified
 ):
 	# Check if the specified playback ID is valid
@@ -1294,7 +1465,7 @@ func stop_animation(
 ):
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("The animation you're trying to stop with the playback ID '%s' " +
+		push_error("[Toolkit]: The animation you're trying to stop with the playback ID '%s' " +
 			"doesn't appear to exist! It may have already finished playing, been stopped, " +
 			"or was never started in the first place. " +
 			"Please double-check the playback ID and try again!"
@@ -1314,7 +1485,7 @@ func toggle_playback(
 ) -> Variant:
 	# Verify that the requested playback ID exists in the active animations
 	if not active_animations.has(playback_id):
-		push_error("The animation you're trying to toggle with the playback ID '%s' " +
+		push_error("[Toolkit]: The animation you're trying to toggle with the playback ID '%s' " +
 			"doesn't appear to exist or is no longer active! " +
 			"It may have already finished playing, been stopped, or was never started in the first place. " +
 			"Please double-check the playback ID and try again!"
@@ -1346,7 +1517,7 @@ func toggle_playback(
 ## (Helper Function)
 func _is_playback_id_valid(playback_id: String) -> bool:
 	if not playback_id.is_empty() and active_animations.has(playback_id):
-		push_error("The playback ID '%s' is already assigned to another animation! " +
+		push_error("[Toolkit]: The playback ID '%s' is already assigned to another animation! " +
 		"Please choose a different one!" % playback_id)
 		return false # Inform about the failed validation
 	
@@ -1361,7 +1532,7 @@ func _is_animation_valid(
 ) -> bool:
 	# Ensure that the animation timeline is actually an array
 	if not timeline is Array:
-		push_error("STOP RIGHT THERE!! The timeline you provided for animation '%s' " +
+		push_error("[Toolkit]: STOP RIGHT THERE!! The timeline you provided for animation '%s' " +
 		"doesn't appear to be valid! It should be an array containing a collection of dictionaries. " +
 		"Please double-check the format and try again!"
 		% playback_id)
@@ -1369,7 +1540,7 @@ func _is_animation_valid(
 	
 	# Ensure the animation timeline contains at least one keyframe
 	if timeline.is_empty():
-		push_error("The animation you provided with the playback ID '%s' doesn't seem to contain anything! " +
+		push_error("[Toolkit]: The animation you provided with the playback ID '%s' doesn't seem to contain anything! " +
 		"Please provide a valid animation!" % playback_id)
 		return false # Inform about the failed validation
 	
@@ -1380,14 +1551,14 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe follows the expected Dictionary structure
 		if not keyframe is Dictionary:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 			"doesn't appear to be a dictionary! Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe contains the required animation data
 		if keyframe.is_empty():
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 			"appears to be empty! Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
@@ -1399,14 +1570,14 @@ func _is_animation_valid(
 		
 		# Ensure the keyframe defines its animation type
 		if type == null:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 			"appears to be missing the 'type' value. Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the animation type actually defines a supported type
 		elif type not in type_registry.keys():
-			push_error("The animation type specified in keyframe %s for playback ID '%s' is unsupported. " +
+			push_error("[Toolkit]: The animation type specified in keyframe %s for playback ID '%s' is unsupported. " +
 			"Please check for any typos and ensure that the animation type matches one of the supported types!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
@@ -1415,21 +1586,21 @@ func _is_animation_valid(
 		if preset == null:
 			# Check whether the keyframe represents a delay operation
 			if not type == "delay":
-				push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+				push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 				"doesn't seem to contain a 'preset' value. Please follow the correct format for keyframes!"
 				% [keyframe_idx, playback_id])
 				return false # Inform about the failed validation
 		
 		# Ensure the preset value is actually a valid preset
 		elif preset not in preset_registry.keys():
-			push_error("The preset type specified in keyframe %s for playback ID '%s' isn't valid. " +
+			push_error("[Toolkit]: The preset type specified in keyframe %s for playback ID '%s' isn't valid. " +
 			"Please check for any typos and use a valid preset type!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
 		
 		# Ensure the keyframe defines its required animation parameters
 		if params == null:
-			push_error("Keyframe %s inside the animation you provided with the playback ID '%s' " +
+			push_error("[Toolkit]: Keyframe %s inside the animation you provided with the playback ID '%s' " +
 			"doesn't seem to contain the required animation parameters. 
 			Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
@@ -1437,7 +1608,7 @@ func _is_animation_valid(
 		
 		# Ensure the provided animation parameters follow the expected Dictionary structure
 		elif not params is Dictionary:
-			push_error("The provided animation parameters inside keyframe %s within the animation '%s' " +
+			push_error("[Toolkit]: The provided animation parameters inside keyframe %s within the animation '%s' " +
 			"doesn't appear to be a dictionary. Please follow the correct format for keyframes!"
 			% [keyframe_idx, playback_id])
 			return false # Inform about the failed validation
@@ -1468,7 +1639,7 @@ func _apply_loops(
 	if loops < 0:
 		tween.set_loops()
 	elif loops == 0:
-		push_warning("You requested zero animation loops for an animation with the playback ID '%s'. " +
+		push_warning("[Toolkit]: You requested zero animation loops for an animation with the playback ID '%s'. " +
 		"That's not quite how this works! " +
 		"Please specify a positive number for a set number of loops, " +
 		"or a negative number for infinite looping. " +
@@ -1497,7 +1668,7 @@ func _get_resolved_target_node(
 		# Fall back to the provided default target if none was specified
 		if default_target == null:
 			# Abort resolution if neither a keyframe target nor a default target is available
-			push_error("Failed to retrive the target node! It looks like you forgot to assign it! " +
+			push_error("[Toolkit]: Failed to retrive the target node! It looks like you forgot to assign it! " +
 			"Keyframe %s doesn't specify a target, and no default target was provided " +
 			"for the animation with playback ID '%s'. " +
 			"Please assign a target node and try again. " +
@@ -1512,7 +1683,7 @@ func _get_resolved_target_node(
 	else:
 		# Ensure the specified target node isn't null before proceeding
 		if keyframe["params"]["target_node"] == null:
-			push_error("Looks like we couldn't find a suitable target node to work with in keyframe %s " +
+			push_error("[Toolkit]: Looks like we couldn't find a suitable target node to work with in keyframe %s " +
 			"within the animation with playback ID '%s'. Please actually assign a target node!"
 			% [keyframe_idx, playback_id])
 			return null
@@ -1522,7 +1693,7 @@ func _get_resolved_target_node(
 	
 	# Ensure that the resolved node is valid 
 	if not resolved_target is Node or not is_instance_valid(resolved_target):
-		push_error("The target node specified in keyframe %s within the animation with playback ID '%s' " +
+		push_error("[Toolkit]: The target node specified in keyframe %s within the animation with playback ID '%s' " +
 			"doesn't appear to be valid! Please assign a valid target node and try again!"
 			% [keyframe_idx, playback_id])
 		return null
@@ -1545,7 +1716,7 @@ func _get_original_property_value(
 		
 		# Ensure that there's a defined target property
 		if target_property == null:
-			push_error("There's a missing target property in keyframe %s using the preset '%s' " +
+			push_error("[Toolkit]: There's a missing target property in keyframe %s using the preset '%s' " +
 				"within the animation with the playback ID '%s'! " +
 				"The preset requires a target property to determine which node property to animate. " +
 				"Please assign a valid target property and try again!"
@@ -1557,7 +1728,7 @@ func _get_original_property_value(
 		
 		# Ensure that the target node actually has the specified target property
 		if original_property_value == null:
-			push_error("The specified target property '%s' in keyframe %s using the preset '%s' " +
+			push_error("[Toolkit]: The specified target property '%s' in keyframe %s using the preset '%s' " +
 				"within the animation with playback ID '%s' doesn't exist on the target node! " +
 				"Please check the property name and ensure it belongs to the specified node."
 			% [target_property, keyframe_idx, preset, playback_id])
