@@ -1,2 +1,8 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Normalize line endings for all text files.
+* text=auto eol=lf
+
+# Exclude everything from Asset Library downloads.
+# Only include the addons directory.
+/** export-ignore
+/addons !export-ignore
+/addons/** !export-ignore
