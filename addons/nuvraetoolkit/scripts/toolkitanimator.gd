@@ -179,6 +179,9 @@ extends Node
 ## - `snap` automatically snaps a node's property to the specified value with no
 ## interpolation or tweening.
 ##
+## - When multiple keyframes using the `snap` preset are placed consecutively,
+## they must all use the `sequential` type for the snap effect to apply correctly.
+##
 ## - The `hold` preset instantly snaps a property to a specified value and returns instantly to
 ## its original value after a set amount of duration.
 ## 
