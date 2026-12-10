@@ -303,7 +303,7 @@ func stop_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning(("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive!" +
+		push_warning(("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive! " +
 		"Skipping operation.")
 		% channel_idx)
 		return
@@ -331,7 +331,7 @@ func toggle_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.stream == null:
-		push_warning(("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
+		push_warning(("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active! " +
 		"Skipping operation.")
 		% channel_idx)
 		return null
