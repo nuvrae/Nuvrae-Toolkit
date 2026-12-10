@@ -130,6 +130,9 @@ extends Node
 ## - WAV loop boundaries are specified in seconds and converted into
 ## audio sample positions internally.
 ##
+## - Failing to retrieve the volume level of an audio bus will always return 
+## a null value regardless if it's a linear or decibel.
+##
 ## - Audio effects can be added to and retrieved from Audio Buses
 ## through the Audio Bus Management functions.
 ##
@@ -141,6 +144,11 @@ extends Node
 ##
 ## - Adding or retrieving an effect from an Audio Bus requires its
 ## exact bus name and a valid effect index.
+##
+## - Use get_available_channels() to retrieve an array of channel indices representing 
+## all currently available (non-busy) channels within the specified audio group. 
+## The function returns an empty array if no channels are available or 
+## if the specified audio group does not exist.
 # ============================
 
 # ========= CONFIG ==============
@@ -322,7 +330,7 @@ func toggle_channel_playback(
 	var target_channel = audio_channels[audio_group][channel_idx]
 	
 	# Exit early if the channel isn't actually active or playing anything
-	if not target_channel.playing or target_channel.stream == null:
+	if not target_channel.stream == null:
 		push_warning(("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
 		"Skipping operation.")
 		% channel_idx)
@@ -549,6 +557,80 @@ func change_playback_progress(
 #endregion
 #region AUDIO BUS MANAGEMENT
 ## AUDIO BUS MANAGEMENT:
+## Changes an audio bus's volume to a specified linear volume level.
+## (Please make sure to use the exact bus name or it won't do anything)
+## (Operation Function)
+func set_bus_volume_linear(
+	target_bus: String, # The name of the audio bus that'll receive the volume change
+	target_volume: float # The specified volume level (linear value)
+):
+	# Retrieve the index of the specified audio bus
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
+	
+	# Check whether the specified audio bus is actually valid
+	if target_bus_idx <= -1:
+		push_error("[Toolkit]: You're trying to change the linear volume of an audio bus that doesn't actually exist!" +
+		"Please check for any typos and assign a valid audio bus!")
+		return
+	
+	# Change the volume level of the specified audio bus
+	AudioServer.set_bus_volume_linear(target_bus_idx, target_volume)
+## AUDIO BUS MANAGEMENT:
+## Retrieves an audio bus's linear volume level.
+## (Please make sure to use the exact bus name or it won't do anything)
+## (Operation Function)
+func get_bus_volume_linear(
+	target_bus: String # The name of the audio bus we'll retrieve the volume level of
+) -> Variant:
+	# Retrieve the index of the specified audio bus
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
+	
+	# Check whether the specified audio bus is actually valid
+	if target_bus_idx <= -1:
+		push_error("[Toolkit]: You're trying to retrieve the linear volume of an audio bus that doesn't actually exist!" +
+		"Please check for any typos and assign a valid audio bus!")
+		return null
+	
+	# Retrieve the volume level of the specified audio bus
+	return AudioServer.get_bus_volume_linear(target_bus_idx)
+## AUDIO BUS MANAGEMENT:
+## Changes an audio bus's volume to a specified db volume level.
+## (Please make sure to use the exact bus name or it won't do anything)
+## (Operation Function)
+func set_bus_volume_db(
+	target_bus: String, # The name of the audio bus that'll receive the volume change
+	target_volume: float # The specified volume level (db value)
+):
+	# Retrieve the index of the specified audio bus
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
+	
+	# Check whether the specified audio bus is actually valid
+	if target_bus_idx <= -1:
+		push_error("[Toolkit]: You're trying to change the linear volume of an audio bus that doesn't actually exist!" +
+		"Please check for any typos and assign a valid audio bus!")
+		return
+	
+	# Change the volume level of the specified audio bus
+	AudioServer.set_bus_volume_db(target_bus_idx, target_volume)
+## AUDIO BUS MANAGEMENT:
+## Retrieves an audio bus's db volume level.
+## (Please make sure to use the exact bus name or it won't do anything)
+## (Operation Function)
+func get_bus_volume_db(
+	target_bus: String # The name of the audio bus we'll retrieve the volume level of
+) -> Variant:
+	# Retrieve the index of the specified audio bus
+	var target_bus_idx = AudioServer.get_bus_index(target_bus)
+	
+	# Check whether the specified audio bus is actually valid
+	if target_bus_idx <= -1:
+		push_error("[Toolkit]: You're trying to retrieve the linear volume of an audio bus that doesn't actually exist!" +
+		"Please check for any typos and assign a valid audio bus!")
+		return null
+	
+	# Retrieve the volume level of the specified audio bus
+	return AudioServer.get_bus_volume_db(target_bus_idx)
+## AUDIO BUS MANAGEMENT:
 ## Applies an audio effect to the specified audio bus by inserting it at a target position.
 ## (Please make sure to use the exact bus name or it won't do anything)
 ## (Operation Function)
@@ -628,5 +710,35 @@ func channel_exists(
 	
 	# Confirm that the specified audio channel exists within the audio channel registry
 	return true
+## UTILITIES:
+## Retrieves all the available channels in an audio group and returns their channel indices inside an array.
+## (Utility Function)
+func get_available_channels(
+	audio_group: String # The specified audio group to look for available channels.
+) -> Array:
+	# Normalize the audio group name to lowercase to ensure case-insensitive matching
+	audio_group = audio_group.to_lower()
+	
+	# Check whether the specified audio group exists within the audio channel registry
+	if not audio_channels.has(audio_group):
+		push_error(("[Toolkit]: The audio group %s doesn't seem to exist! " +
+		"Make sure there isn't any typos or verify whether this audio group is actually valid")
+		% audio_group)
+		return [] # Returns an empty array
+	
+	# Store all the non-busy channels this function finds
+	var available_channels: Array = []
+	
+	# Iterate through all existing audio channels within the specified audio group
+	for channel_idx in audio_channels[audio_group]:
+		# Retrieve the reference to the channel's stream player
+		var audio_channel = audio_channels[audio_group][channel_idx]
+		
+		# Check whether it's available or busy
+		if not audio_channel.is_playing() or audio_channel.stream == null:
+			available_channels.append(channel_idx)
+	
+	# Return all the available non-busy channels we encountered
+	return available_channels
 #endregion
 # ========================================
