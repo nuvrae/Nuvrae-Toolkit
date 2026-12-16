@@ -144,11 +144,6 @@ extends Node
 ##
 ## - Adding or retrieving an effect from an Audio Bus requires its
 ## exact bus name and a valid effect index.
-##
-## - Use get_available_channels() to retrieve an array of channel indices representing 
-## all currently available (non-busy) channels within the specified audio group. 
-## The function returns an empty array if no channels are available or 
-## if the specified audio group does not exist.
 # ============================
 
 # ========= CONFIG ==============
@@ -303,7 +298,7 @@ func stop_channel_playback(
 	
 	# Exit early if the channel isn't actually active or playing anything
 	if not target_channel.playing or target_channel.stream == null:
-		push_warning(("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive!" +
+		push_warning(("[Toolkit]: Channel %s: You tried stopping a channel that's actually inactive! " +
 		"Skipping operation.")
 		% channel_idx)
 		return
@@ -330,7 +325,7 @@ func toggle_channel_playback(
 	var target_channel = audio_channels[audio_group][channel_idx]
 	
 	# Exit early if the channel isn't actually active or playing anything
-	if not target_channel.stream == null:
+	if target_channel.stream == null:
 		push_warning(("[Toolkit]: Channel %s: You tried toggling the playback of a channel that isn't actually active!" +
 		"Skipping operation.")
 		% channel_idx)
@@ -711,7 +706,7 @@ func channel_exists(
 	# Confirm that the specified audio channel exists within the audio channel registry
 	return true
 ## UTILITIES:
-## Retrieves all the available channels in an audio group and returns their channel indices inside an array.
+## Retrieves all the available channels in an audio group and returns their channel idx inside an array.
 ## (Utility Function)
 func get_available_channels(
 	audio_group: String # The specified audio group to look for available channels.

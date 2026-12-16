@@ -142,6 +142,8 @@ extends Node
 ## - load_json() returns null if the file cannot be opened, JSON parsing
 ## fails, or the parsed result does not match the expected Variant.Type.
 ##
+## - If no expected type is given in load_json(), it accepts any data type.
+##
 ## - save_json() creates a new file or overwrites the existing file's
 ## contents. Existing data is not preserved when the file is overwritten.
 ##
@@ -297,7 +299,7 @@ func ensure_dir_exists(dir_path: String):
 ## (Returns null if the file cannot be opened, parsing fails, or the
 ## resulting data type does not match the expected type.)
 ## (Utility Function)
-func load_json(json_path: String, expected_type: Variant.Type) -> Variant:
+func load_json(json_path: String, expected_type: Variant.Type = TYPE_MAX) -> Variant:
 	# Open the specified JSON file for reading
 	var file = FileAccess.open(json_path, FileAccess.READ)
 	
@@ -310,9 +312,11 @@ func load_json(json_path: String, expected_type: Variant.Type) -> Variant:
 		var parsed_json = JSON.parse_string(json_string)
 		file.close()
 		
-		# Validate that the parsed data matches the expected type
-		if typeof(parsed_json) != expected_type:
-			return null
+		# If no data type is specified, accept anything from the parsed json
+		if expected_type != TYPE_MAX:
+			# Validate that the parsed data matches the expected type
+			if typeof(parsed_json) != expected_type:
+				return null
 		
 		# Return the validated JSON data
 		return parsed_json
@@ -336,12 +340,9 @@ func save_json(data: Variant, save_path: String):
 ## Checks whether the specified target node exposes a property with the given property name
 ## (Utility Function)
 func has_property(target_node: Node, property_name: StringName) -> bool:
-	# Retrieve the list of properties exposed by the target node
-	for property in target_node.get_property_list():
-		# Check whether the current property matches the specified name
-		if property["name"] == property_name:
-			return true
-	
+	# Check whether the specified property exists within the target node
+	if property_name in target_node:
+		return true
 	# Return false if no matching property is found
 	return false
 ## HELPER FUNCTIONS:
