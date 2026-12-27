@@ -1,4 +1,5 @@
-extends RefCounted
+extends Node
+class_name ToolkitAnimationBuilder
 
 # ============ OVERVIEW =================
 ## ANIMATION BUILDER:
@@ -22,7 +23,8 @@ static func move(
 	target_node: Node = null, 
 	target_position: Vector2 = Vector2.ZERO, 
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -32,7 +34,8 @@ static func move(
 			"target_position": target_position,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func slide(
@@ -42,7 +45,8 @@ static func slide(
 	distance: float = 0.0,
 	direction: Vector2 = Vector2.ZERO, 
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -53,7 +57,8 @@ static func slide(
 			"direction": direction,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func nudge(
@@ -66,7 +71,8 @@ static func nudge(
 	nudge_trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	nudge_ease: Tween.EaseType = Tween.EASE_IN_OUT,
 	return_trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	return_ease: Tween.EaseType = Tween.EASE_IN_OUT
+	return_ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -80,7 +86,8 @@ static func nudge(
 			"nudge_trans": nudge_trans,
 			"nudge_ease": nudge_ease,
 			"return_trans": return_trans,
-			"return_ease": return_ease
+			"return_ease": return_ease,
+			"delay": delay
 		}
 	}
 static func scale(
@@ -89,7 +96,8 @@ static func scale(
 	target_node: Node = null,
 	target_scale: Vector2 = Vector2.ONE,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -99,7 +107,8 @@ static func scale(
 			"target_scale": target_scale,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func rotate(
@@ -109,7 +118,8 @@ static func rotate(
 	target_angle: float = 0.0,
 	rotation_direction: String = "clockwise",
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -120,7 +130,8 @@ static func rotate(
 			"rotation_direction": rotation_direction,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func fade(
@@ -129,7 +140,8 @@ static func fade(
 	target_node: Node = null,
 	target_opacity: float = 1.0,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -139,7 +151,8 @@ static func fade(
 			"target_opacity": target_opacity,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func orbit(
@@ -147,11 +160,14 @@ static func orbit(
 	duration: float = 0.01,
 	target_node: Node = null,
 	center_point: Vector2 = Vector2.ZERO,
-	radius: float = 100.0,
+	radius_x: float = 100.0,
+	radius_y: float = 100.0,
 	orbit_angle: float = 0.0,
 	rotation_speed_deg: float = 360.0,
+	custom_interpolation: Curve = null,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -159,12 +175,15 @@ static func orbit(
 		"params": {
 			"target_node": target_node,
 			"center_point": center_point,
-			"radius": radius,
+			"radius_x": radius_x,
+			"radius_y": radius_y,
 			"orbit_angle": orbit_angle,
 			"rotation_speed_deg": rotation_speed_deg,
 			"duration": duration,
+			"custom_interpolation": custom_interpolation,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func shake(
@@ -175,7 +194,8 @@ static func shake(
 	intensity: float = 10.0,
 	frequency: float = 20.0,
 	decay_trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	decay_ease: Tween.EaseType = Tween.EASE_IN_OUT
+	decay_ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -187,7 +207,8 @@ static func shake(
 			"frequency": frequency,
 			"duration": duration,
 			"decay_trans": decay_trans,
-			"decay_ease": decay_ease
+			"decay_ease": decay_ease,
+			"delay": delay
 		}
 	}
 static func wave(
@@ -199,7 +220,8 @@ static func wave(
 	amplitude: float = 10.0,
 	start_phase: float = 0.0,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -212,7 +234,8 @@ static func wave(
 			"duration": duration,
 			"start_phase": start_phase,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func follow_path(
@@ -226,6 +249,7 @@ static func follow_path(
 	wrap_around: bool = false,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
 	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -239,7 +263,8 @@ static func follow_path(
 			"trans": trans,
 			"ease": ease,
 			"follow_rotation": follow_rotation,
-			"wrap_around": wrap_around
+			"wrap_around": wrap_around,
+			"delay": delay
 		}
 	}
 static func change_property(
@@ -249,7 +274,8 @@ static func change_property(
 	target_node: Node = null,
 	target_value: Variant = null,
 	trans: Tween.TransitionType = Tween.TRANS_LINEAR,
-	ease: Tween.EaseType = Tween.EASE_IN_OUT
+	ease: Tween.EaseType = Tween.EASE_IN_OUT,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -260,25 +286,29 @@ static func change_property(
 			"target_value": target_value,
 			"duration": duration,
 			"trans": trans,
-			"ease": ease
+			"ease": ease,
+			"delay": delay
 		}
 	}
 static func emit(
 	type: String = "sequential",
-	target_callable: Callable = Callable()
+	target_callable: Callable = Callable(),
+	delay: float = 0.0,
 ) -> Dictionary:
 	return {
 		"type": type,
 		"preset": "emit",
 		"params": {
-			"target_callable": target_callable
+			"target_callable": target_callable,
+			"delay": delay
 		}
 	}
 static func snap(
 	type: String = "sequential",
 	target_node: Node = null,
 	target_property: NodePath = NodePath(),
-	target_value: Variant = null
+	target_value: Variant = null,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -286,7 +316,8 @@ static func snap(
 		"params": {
 			"target_node": target_node,
 			"target_property": target_property,
-			"target_value": target_value
+			"target_value": target_value,
+			"delay": delay
 		}
 	}
 static func hold(
@@ -294,7 +325,8 @@ static func hold(
 	target_node: Node = null,
 	target_property: NodePath = NodePath(),
 	target_value: Variant = null,
-	hold_duration: float = 0.01
+	hold_duration: float = 0.01,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -303,7 +335,8 @@ static func hold(
 			"target_node": target_node,
 			"target_property": target_property,
 			"target_value": target_value,
-			"hold_duration": hold_duration
+			"hold_duration": hold_duration,
+			"delay": delay
 		}
 	}
 static func curve(
@@ -312,7 +345,8 @@ static func curve(
 	target_property: NodePath = NodePath(),
 	target_value: Variant = null,
 	duration: float = 0.01,
-	custom_curve: Curve = null
+	custom_interpolation: Curve = null,
+	delay: float = 0.0
 ) -> Dictionary:
 	return {
 		"type": type,
@@ -322,7 +356,8 @@ static func curve(
 			"target_property": target_property,
 			"target_value": target_value,
 			"duration": duration,
-			"custom_curve": custom_curve
+			"custom_interpolation": custom_interpolation,
+			"delay": delay
 		}
 	}
 # ==============================================

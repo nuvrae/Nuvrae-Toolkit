@@ -8,7 +8,7 @@ The goal is simple: spend less time building the same systems over and over, and
 
 ## Features
 
-**Animation System:**
+**Tween Animator:**
 
 Create, organize, and play animations using a flexible animation system.
 
@@ -20,7 +20,7 @@ Create, organize, and play animations using a flexible animation system.
 - Use looping animations and reusable animation definitions.
 - Control and manage animations through a simple set of function calls.
 
-**Audio System:**
+**Audio Manager:**
 
 Manage your game's music and sound effects through a centralized audio system.
 
@@ -48,7 +48,7 @@ Useful tools and functions to reduce repetitive work and make common tasks easie
 
 ## Updating
 
-After updating, disable and re-enable the plugin.
+After updating, disable the plugin before replacing the files, and re-enabling it after.
 
 ## Usage
 

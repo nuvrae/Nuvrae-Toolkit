@@ -1,14 +1,17 @@
 extends Node
+class_name ToolkitAnimator
 
 # ========== TABLE OF CONTENTS =============
 ## 1. OVERVIEW
 ## 2. USAGE
-## 3. REGISTRY
-## 4. ACTIVE ANIMATIONS
-## 5. BUILDER
-## 6. PRESET FUNCTIONS
-## 7. ANIMATION PLAYBACK
-## 8. HELPERS
+## 3. API REFERENCE
+## 4. REGISTRY
+## 5. ACTIVE ANIMATIONS
+## 6. BUILDER
+## 7. PRESET FUNCTIONS
+## 8. ANIMATION PLAYBACK
+## 9. HELPERS
+## 10. UTILITIES
 # ==========================================
 
 # ========== OVERVIEW ================
@@ -17,200 +20,83 @@ extends Node
 ## manager, designed to simplify animation execution through data-driven definitions,
 ## eliminating the need for individual systems to manage their own animation logic.
 ## - It manages animation execution, sequencing, and playback internally.
-# ====================================
+## AVAILABLE FEATURES:
+##
+## - ANIMATION DEFINITIONS:
+##   Create reusable animation timelines through AnimatorData resources,
+##   raw Arrays, or the Animation Builder.
+##
+## - ANIMATION SEQUENCING:
+##   Execute keyframes sequentially, simultaneously, or after
+## introducing a delay.
+##
+## - ANIMATION PRESETS:
+##   Access 15 built-in animation presets covering movement,
+##   transformations, property manipulation, and custom behaviors.
+##
+## - ANIMATION BUILDER:
+##   Generate animation keyframes through convenient Builder methods
+## without manually constructing their Dictionaries.
+##
+## - PLAYBACK MANAGEMENT:
+##   Assign unique playback IDs to individual animation instances,
+##   allowing them to be independently controlled.
+##
+## - LOOPING:
+##   Repeat animation timelines a specified number of times
+## or indefinitely.
+##
+## - PLAYBACK CONTROL:
+##   Stop, pause, and resume individual active animations.
+##
+## - PROPERTY RESTORATION:
+##   Capture and restore affected target properties between
+## animation iterations when looping is enabled.
+##
+## - CUSTOM INTERPOLATION:
+##   Utilize Godot's built-in transition and easing types,
+## or supply custom Curve resources for supported presets.
+# ===============================
 
-# ========== USAGE ================
+
+# ========== USAGE ============
 ## USAGE:
-## - The Animation System supports three ways of defining animations:
+##
+## - Toolkit Animator supports three approaches to defining animations:
+##
 ##   1. AnimatorData resources
 ##   2. Raw Arrays containing animation keyframes
 ##   3. Animation Builder methods
 ##
-## - AnimatorData resources provide a reusable way to store animation
-## timelines as Godot resources.
+## - All three approaches ultimately produce animation timelines
+## that can be processed by the same playback system.
 ##
-## - Raw Arrays allow users to manually construct animation timelines
-## using Dictionaries containing the required keyframe properties.
+## ANIMATION DEFINITIONS:
 ##
-## - The Animation Builder provides convenient static methods for
-## generating animation keyframes without manually constructing
-## their Dictionaries.
+## 1. ANIMATOR DATA:
 ##
-## - Each Builder method corresponds to a registered animation preset
-## and automatically generates a properly structured keyframe Dictionary.
+## - AnimatorData resources provide a reusable way to store
+## animation timelines as Godot resources.
 ##
-## - Builder methods accept the keyframe type and preset parameters
-## as arguments, allowing users to customize the generated keyframes.
-##
-## - Generated keyframes can be assembled into an Array to construct
-## a complete animation timeline.
-##
-## - Animation Builder methods are accessible through:
-##   `ToolkitAnimator.Builder`
-##
-## - All three approaches ultimately produce animation data that can
-## be processed by the same Animation System.
+## - This is particularly useful for animations that need to be
+## reused across multiple scenes or systems.
 ##
 ## EXAMPLE:
-## - Creating an animation timeline using the Animation Builder:
 ##
-##   var timeline = [
-##       ToolkitAnimator.Builder.wave("sequential", 1.0, "position:x", $ColorRect, 1.0, 100.0)
-##   ]
+## var animation: AnimatorData = preload("res://animations/intro.tres")
+## Toolkit.Animator.play_animation(animation)
 ##
-##   ToolkitAnimator.play_animation(timeline, "", -1)
+## 2. RAW ARRAYS:
 ##
-## - Each animation consists of an Array of keyframes, with every
-## keyframe represented by a Dictionary containing the following:
-##   - type: Determines how the keyframe is executed.
-##   - preset: Determines which registered animation preset is executed.
-##   - params: Contains the parameters required by the selected preset.
+## - Animations can be manually constructed using Arrays of Dictionaries.
 ##
-## - The Animation System supports three keyframe types:
-##   1. sequential: Executes the keyframe after the previous keyframe finishes.
-##   2. parallel: Executes the keyframe alongside the previous keyframe.
-##   3. delay: Introduces a pause in the animation timeline.
+## - Each Dictionary represents an individual keyframe and contains:
 ##
-## - A delay keyframe requires a `params` Dictionary but doesn't require
-## a preset. Its duration is specified through `params["duration"]`,
-## defaulting to `0.0` if the duration parameter isn't provided.
-##
-## - Animation presets are resolved through the preset registry.
-## Each registered preset defines how its parameters are interpreted
-## and how the corresponding animation is executed.
-##
-## - Target nodes can be specified directly through a keyframe's parameters.
-## If no target is provided, the Animation System falls back to the
-## `default_target` argument supplied when calling `play_animation()`.
-##
-## - A target specified directly within a keyframe takes priority over
-## the default target.
-##
-## - Presets that operate independently do not require a target node.
-##
-## - Target properties are determined through the preset registry.
-## Presets with dynamically defined target properties retrieve their
-## property path directly from their parameters using `target_property`.
-##
-## - The Animation System supports indexed property paths through
-## `get_indexed()` and `set_indexed()`, allowing properties such as
-## `modulate:a` to be accessed and modified.
-##
-## - Each animation can be assigned a playback ID, allowing individual
-## animation instances to be controlled independently.
-## If no playback ID is provided, one is generated automatically.
-##
-## - Explicit playback IDs must be unique among currently active animations.
-## Once an animation finishes or is stopped, its playback ID is released.
-##
-## - The `loops` argument determines how many times an animation timeline
-## is executed. A value of `0` or `-1` represents infinite looping.
-##
-## - Animation playback can be controlled through the following methods:
-##   1. stop_animation(): Stops an active animation and releases its ID.
-##   2. toggle_playback(): Pauses or resumes an active animation.
-##
-## - Animation keyframes are duplicated before execution to prevent
-## modifications made during playback from affecting the original timeline.
-##
-## - The Animation System captures the original values of affected
-## properties to support restoration between animation iterations.
-##
-## - When looping is enabled, captured property values are restored
-## between iterations so that each iteration begins from the same
-## original property state.
-##
-## IMPORTANT:
-## - The `move`, `slide`, and `nudge` presets use relative offsets.
-## Their resulting values are calculated from the property's current
-## value rather than repeatedly forcing it to its original value.
-##
-## - The `change_property` preset interpolates toward an explicitly
-## specified target value. It is not a relative offset operation.
-##
-## - The `wave` preset applies a sine-shaped offset to the target property.
-## Its `trans` and `ease` parameters affect the progression of the wave's
-## phase rather than the resulting sine-wave offset.
-##
-## - Non-linear transitions and easing modes can accelerate or decelerate
-## the oscillation rate throughout playback while preserving the total
-## phase displacement of the animation.
-##
-## - Consequently, the specified frequency represents the average
-## oscillation rate when non-linear transitions or easing modes are used.
-##
-## - The total number of oscillations is determined by multiplying
-## frequency by duration. For example, a frequency of 2 Hz and a
-## duration of 6 seconds produces 12 complete oscillations.
-##
-## - The `wave` preset applies its final sine-wave offset without
-## independently restoring the target property's original value
-## after a single playback.
-##
-## - Consequently, the final property value depends on the starting
-## phase and the total phase displacement of the animation.
-##
-## - When looping is enabled, the Animation System's property restoration
-## mechanism handles restoration between playback iterations.
-##
-## - The `follow_path` preset requires a valid `Path2D` node and a
-## compatible `Node2D` target.
-##
-## - The `follow_path` preset creates temporary path-following nodes
-## during playback and removes them after the animation finishes.
-##
-## - The path's curve is duplicated before use, preventing modifications
-## made during playback from affecting the original curve.
-##
-## - The `follow_path` preset applies movement incrementally, preserving
-## the target node's existing position relative to the path's movement.
-##
-## - The `follow_path` preset can optionally rotate the target toward
-## its movement direction through the `follow_direction` parameter.
-##
-## - The `wrap_around` parameter determines whether the target wraps
-## around the path when reaching its end.
-##
-## - The `emit` preset operates independently of target nodes and
-## property tracking.
-##
-## - The `snap` preset can't loop infinitely by itself and produces a loop error.
-##
-## - `snap` automatically snaps a node's property to the specified value with no
-## interpolation or tweening.
-##
-## - When multiple keyframes using the `snap` preset are placed consecutively,
-## they must all use the `sequential` type for the snap effect to apply correctly.
-##
-## - The `hold` preset instantly snaps a property to a specified value and returns instantly to
-## its original value after a set amount of duration.
-## 
-## - The `hold` preset captures the property's original value when its keyframe
-## is reached. Meaning external changes are ignored and overwritten when the property is restored.
-##
-## - The `curve` preset allows users to manipulate an interpolation using a curve resource.
-## so naturally it can't take in transition or easing types.
-## 
-## - `curve` uses lerp() internally, so it only works on lerp-able property types: 
-## floats, int, vectors, and colors. Though I generally wouldn't pass an integer.
-##
-## - Stopping an animation kills its active tween and releases its
-## playback ID. It does not automatically restore modified properties.
-##
-## - Pausing and resuming an animation preserves its current playback
-## state rather than restarting the timeline.
-##
-## RAW ARRAY STRUCTURE:
-## - Animations can be defined manually using an Array of Dictionaries,
-## without requiring the Animation Builder or an AnimatorData resource.
-##
-## - Each Dictionary represents an individual keyframe and contains
-## the following properties:
 ##   - type: Determines how the keyframe is executed.
 ##   - preset: Determines which animation preset is executed.
 ##   - params: Contains the parameters required by the selected preset.
 ##
-## - The following example demonstrates a basic animation timeline:
+## EXAMPLE:
 ##
 ## var animation = [
 ##     {
@@ -218,7 +104,7 @@ extends Node
 ##         "preset": "move",
 ##         "params": {
 ##             "target_node": $Sprite2D,
-##             "target_offset": Vector2(100, 0),
+##             "target_position": Vector2(500, 300),
 ##             "duration": 1.0
 ##         }
 ##     },
@@ -227,109 +113,377 @@ extends Node
 ##         "preset": "rotate",
 ##         "params": {
 ##             "target_node": $Sprite2D,
-##             "target_rotation": 360.0,
+##             "target_angle": 360.0,
+##             "rotation_direction": "clockwise",
 ##             "duration": 1.0
-##         }
-##     },
-##     {
-##         "type": "delay",
-##         "params": {
-##             "duration": 0.5
-##         }
-##     },
-##     {
-##         "type": "sequential",
-##         "preset": "scale",
-##         "params": {
-##             "target_node": $Sprite2D,
-##             "target_scale": Vector2(2, 2),
-##             "duration": 0.5
 ##         }
 ##     }
 ## ]
 ##
-## - In this example:
-##   1. The sprite moves horizontally.
-##   2. The sprite rotates alongside the movement.
-##   3. The timeline waits for half a second.
-##   4. The sprite scales up after the delay.
+## Toolkit.Animator.play_animation(animation)
 ##
-## - The `type` property determines the execution order and relationship
-## between keyframes, while `preset` and `params` determine the animation
-## behavior and its configuration.
-## 
-## BASIC API EXAMPLES:
-## - The following examples demonstrate how to use the Animation
-## System's playback and animation control methods.
+## 3. ANIMATION BUILDER:
 ##
-## 1. PLAYING AN ANIMATION:
+## - The Animation Builder provides convenient methods for generating
+## properly structured animation keyframe Dictionaries.
 ##
-## - Animations can be played by passing an AnimatorData resource
-## or a raw Array directly into `play_animation()`.
+## - Each Builder method corresponds to a registered animation preset.
 ##
-## var animation_id = ToolkitAnimator.play_animation(animation)
+## - Generated keyframes can be assembled into an Array to construct
+## a complete animation timeline.
 ##
-## - An optional default target can also be provided. This target is
-## used by keyframes that don't specify their own target node.
+## - Builder methods are accessible through:
 ##
-## var animation_id = ToolkitAnimator.play_animation(
-##     animation,
-##     "",
-##     1,
-##     $Sprite2D
-## )
+##   Toolkit.Animator.Builder
 ##
-## 2. ASSIGNING A PLAYBACK ID:
+## EXAMPLE:
 ##
-## - A custom playback ID can be supplied to identify and control
-## a specific animation instance.
+## var animation = [
+##     Toolkit.Animator.Builder.wave(
+##         "sequential",
+##         1.0,
+##         "position:x",
+##         $ColorRect,
+##         1.0,
+##         100.0
+##     )
+## ]
 ##
-## var animation_id = ToolkitAnimator.play_animation(
-##     animation,
-##     "intro_animation"
-## )
+## Toolkit.Animator.play_animation(animation, -1)
 ##
-## - Explicit playback IDs must not already be in use by another
-## active animation.
 ##
-## 3. LOOPING AN ANIMATION:
+## KEYFRAME TYPES:
 ##
-## - The `loops` argument determines how many times the animation
-## timeline should be executed.
+## - sequential:
+##   Executes the keyframe after the previous keyframe finishes.
 ##
-## - For example, the following animation plays three times:
+## - parallel:
+##   Executes the keyframe alongside the previous keyframe.
 ##
-## ToolkitAnimator.play_animation(animation, "", 3)
+## - delay:
+##   Introduces a pause into the animation timeline.
 ##
-## - Passing `0` or `-1` enables infinite looping:
+## - Delay keyframes do not require an animation preset.
+##   Their duration is specified through params["duration"].
 ##
-## ToolkitAnimator.play_animation(animation, "", 0)
 ##
-## 4. STOPPING AN ANIMATION:
+## TARGET RESOLUTION:
 ##
-## - An active animation can be stopped using its playback ID.
+## - Target nodes can be specified directly inside a keyframe's
+## parameters using "target_node".
 ##
-## ToolkitAnimator.stop_animation(animation_id)
+## - Alternatively, a default target can be supplied through
+## the default_target argument of play_animation().
 ##
-## - Stopping an animation terminates its active tween and releases
-## its playback ID. Modified target properties are not automatically
-## restored.
+## - A target specified directly inside a keyframe takes priority
+## over the default target.
 ##
-## 5. PAUSING AND RESUMING AN ANIMATION:
+## - Presets that operate independently do not require a target node.
 ##
-## - The playback state of an animation can be toggled using
-## `toggle_playback()`.
+## - Properties can be accessed through indexed property paths,
+## allowing properties such as "modulate:a" to be animated.
 ##
-## - Calling the method on a playing animation pauses it:
 ##
-## ToolkitAnimator.toggle_playback(animation_id)
+## PLAYBACK IDENTIFIERS:
 ##
-## - Calling it again resumes the animation from its paused state.
+## - Every active animation is assigned a unique playback ID.
 ##
-## - The method returns a String indicating the resulting playback
-## state: `"paused"` or `"playing"`.
+## - If no ID is supplied, the system generates one automatically.
 ##
-# =================================
+## - Explicit playback IDs must be unique among active animations.
+##
+## - An animation's ID is released after it finishes or is stopped.
+##
+## - If you intend to control an animation later, supply an explicit
+## playback ID so that it can be referenced by the playback functions.
+##
+##
+## LOOPING:
+##
+## - The loops argument determines how many times the animation
+## timeline is executed.
+##
+##   1: Normal playback.
+##   Greater than 1: Repeats the specified number of times.
+##   Negative values: Infinite looping.
+##   0: Falls back to normal playback and emits a warning.
+##
+## - When looping is enabled, the system captures affected property
+## values and restores them between iterations.
+##
+##
+## PLAYBACK CONTROL:
+##
+## - stop_animation() terminates an active animation.
+##
+## - toggle_playback() pauses or resumes an active animation.
+##
+## - Stopping an animation does not automatically restore its
+## modified target properties.
+##
+## - Pausing and resuming preserves the current playback state.
+##
+##
+## IMPORTANT:
+##
+## - The move, slide, and nudge presets use relative offsets.
+##
+## - The change_property preset interpolates toward an explicitly
+## specified target value rather than applying a relative offset.
+##
+## - The wave preset applies a sine-shaped offset to a numeric property.
+## Its trans and ease parameters affect the progression of the wave's
+## phase rather than the resulting sine-wave offset.
+##
+## - The frequency of wave represents the average oscillation rate
+## when non-linear transitions or easing modes are used.
+##
+## - Total oscillations are calculated using frequency multiplied
+## by duration.
+##
+## - The orbit preset supports an optional custom interpolation Curve.
+## When supplied, it overrides the built-in trans and ease parameters.
+##
+## - The follow_path preset requires a valid Path2D and a compatible
+## Node2D target. It creates temporary path-following nodes during
+## playback and removes them when the animation finishes.
+##
+## - The follow_path preset applies positional changes incrementally
+## and does not restore the target's original position.
+##
+## - The snap preset instantly changes a target property without
+## interpolation. Consecutive snap keyframes should use sequential.
+##
+## - The hold preset instantly applies a value, maintains it for
+## the specified duration, and restores the property's original value.
+##
+## - The curve preset uses a custom Curve resource and lerp().
+## Supported property types include floats, integers, vectors,
+## and colors. It does not support built-in transition or easing types.
+##
+## - The emit preset executes a Callable and does not require
+## a target node or property tracking.
+# ============================
+
+
+# ========== API REFERENCE ============
+## API REFERENCE:
+##
+## ANIMATION PLAYBACK:
+##
+## play_animation(animation, loops = 1, playback_id = "", default_target = null)
+## - Executes an AnimatorData resource or raw Array animation timeline.
+## - Automatically generates a playback ID when none is supplied.
+## - Accepts an optional default target for keyframes without
+## their own target_node.
+## - Supports finite and infinite looping.
+## - Returns: No explicit return value.
+##
+## stop_animation(playback_id)
+## - Stops an active animation using its playback ID.
+## - Terminates its associated Tween and releases the playback ID.
+## - Does not restore modified target properties.
+## - Returns: void.
+##
+## toggle_playback(playback_id)
+## - Toggles an active animation between paused and playing states.
+## - Preserves the animation's current playback position.
+## - Returns: String ("paused" or "playing"), or null if invalid.
+##
+## is_animation_active(playback_id)
+## - Checks whether an animation with the specified playback ID
+## is currently registered as active.
+## - Returns: bool.
+##
+##
+## ANIMATION BUILDER:
+##
+## Builder
+## - Provides convenient methods for generating animation keyframes.
+## - Each method corresponds to a registered animation preset.
+## - Generated keyframes can be assembled into an animation Array.
+## - Accessible through Toolkit.Animator.Builder.
+##
+##
+## ANIMATION KEYFRAME TYPES:
+##
+## sequential
+## - Executes a keyframe after the preceding keyframe finishes.
+##
+## parallel
+## - Executes a keyframe alongside the preceding keyframe.
+##
+## delay
+## - Adds a time interval to the animation timeline.
+## - Uses params["duration"] to determine the delay.
+## - Does not require a preset or target node.
+##
+##
+## BUILT-IN ANIMATION PRESETS:
+##
+## 1. MOVE
+## - Moves a target node toward a specified position.
+## - Required parameters:
+##   target_position, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 2. SLIDE
+## - Moves a target node by a specified distance and direction.
+## - Uses relative positional movement.
+## - Required parameters:
+##   distance, direction, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 3. NUDGE
+## - Temporarily offsets a target property before returning
+## it to its original value.
+## - Required parameters:
+##   target_property, target_offset,
+##   nudge_duration, return_duration
+## - Optional parameters:
+##   nudge_trans, nudge_ease,
+##   return_trans, return_ease, delay
+##
+## 4. SCALE
+## - Scales a target node toward a specified scale value.
+## - Required parameters:
+##   target_scale, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 5. ROTATE
+## - Rotates a target node toward a specified angle.
+## - Supports clockwise and counterclockwise rotation.
+## - Required parameters:
+##   target_angle, rotation_direction, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 6. FADE
+## - Gradually changes a target node's opacity.
+## - Required parameters:
+##   target_opacity, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 7. ORBIT
+## - Moves a target node around a specified center point.
+## - Supports elliptical or circular orbits.
+## - Required parameters:
+##   center_point, radius_x, radius_y,
+##   orbit_angle, rotation_speed_deg, duration
+## - Optional parameters:
+##   custom_interpolation, trans, ease, delay
+##
+## 8. SHAKE
+## - Applies randomized offsets to a numeric target property.
+## - Supports intensity decay throughout playback.
+## - Required parameters:
+##   target_property, intensity, frequency, duration
+## - Optional parameters:
+##   decay_trans, decay_ease, delay
+##
+## 9. WAVE
+## - Applies a periodic sine-shaped offset to a numeric property.
+## - Supports customizable frequency, amplitude, and starting phase.
+## - Required parameters:
+##   target_property, frequency, amplitude, duration
+## - Optional parameters:
+##   start_phase, trans, ease, delay
+##
+## 10. FOLLOW PATH
+## - Moves a Node2D target along a specified Path2D.
+## - Supports optional path rotation and wrapping.
+## - Required parameters:
+##   path, start_progress, end_progress, duration
+## - Optional parameters:
+##   follow_rotation, wrap_around, trans, ease, delay
+##
+## 11. CHANGE PROPERTY
+## - Interpolates a target node's specified property toward a value.
+## - Supports indexed property paths.
+## - Required parameters:
+##   target_property, target_value, duration
+## - Optional parameters:
+##   trans, ease, delay
+##
+## 12. EMIT
+## - Executes a specified Callable when its keyframe is reached.
+## - Operates independently of target nodes and property tracking.
+## - Required parameters:
+##   target_callable
+## - Optional parameters:
+##   delay
+##
+## 13. SNAP
+## - Instantly changes a target node's specified property.
+## - Does not use interpolation.
+## - Required parameters:
+##   target_property, target_value
+## - Optional parameters:
+##   delay
+##
+## 14. HOLD
+## - Instantly changes a property to a specified value,
+## maintains it temporarily, and restores its original value.
+## - Required parameters:
+##   target_property, target_value, hold_duration
+## - Optional parameters:
+##   delay
+##
+## 15. CURVE
+## - Interpolates a target property using a custom Curve resource.
+## - Uses lerp() internally.
+## - Does not support built-in transition or easing types.
+## - Required parameters:
+##   target_property, target_value,
+##   duration, custom_interpolation
+## - Optional parameters:
+##   delay
+##
+##
+## PRESET PARAMETER NOTES:
+##
+## - target_node:
+##   The Node receiving the animation.
+##   Can be specified per keyframe or supplied as default_target.
+##
+## - target_property:
+##   The property path to manipulate.
+##   Supports indexed paths such as "modulate:a".
+##
+## - duration:
+##   The animation's execution time in seconds.
+##
+## - delay:
+##   The time in seconds to wait before executing a keyframe.
+##
+## - trans:
+##   Godot Tween.TransitionType.
+##
+## - ease:
+##   Godot Tween.EasingType.
+##
+## - custom_interpolation:
+##   A Curve resource used to define custom interpolation behavior.
+##
+##
+## ACTIVE ANIMATIONS:
+##
+## active_animations
+## - Dictionary containing currently active animation instances.
+## - Uses playback IDs as keys and stores their associated Tween.
+##
+## preset_registry
+## - Dictionary containing registered animation presets,
+## their callable functions, and target property behavior.
+##
+## type_registry
+## - Dictionary containing supported keyframe types and
+## their corresponding Tween operations.
+# ============================
 
 # ========== REGISTRY ===============
 ## The preset registry serves as the central reference for all registered
@@ -413,7 +567,7 @@ var active_animations: Dictionary = {}
 
 # =========== BUILDER ===============
 ## The animation builder is used to simplify construction of keyframes.
-const Builder = preload("res://addons/nuvraetoolkit/scripts/resources/animationbuilder.gd")
+const Builder = preload("res://addons/nuvraetoolkit/animator/builder.gd")
 # ===================================
 
 # ========== PRESET FUNCTIONS ============
@@ -427,6 +581,7 @@ const Builder = preload("res://addons/nuvraetoolkit/scripts/resources/animationb
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ## 
 ## (Operation Function)
 func _preset_move(tween: Tween, params: Dictionary):
@@ -436,6 +591,7 @@ func _preset_move(tween: Tween, params: Dictionary):
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
 		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -457,7 +613,7 @@ func _preset_move(tween: Tween, params: Dictionary):
 		"position", 
 		params["target_position"], 
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 ## PRESET: SLIDE
 ## Slides the target node from its original position to a specified distance.
 ##
@@ -468,6 +624,7 @@ func _preset_move(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween.
 ## - ease: The easing mode used by the tween.
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_slide(tween: Tween, params: Dictionary):
@@ -476,7 +633,8 @@ func _preset_slide(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -501,7 +659,7 @@ func _preset_slide(tween: Tween, params: Dictionary):
 		"position",
 		slide_offset,
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative()
+	).set_trans(params["trans"]).set_ease(params["ease"]).as_relative().set_delay(params["delay"])
 ## PRESET: NUDGE
 ## Temporarily offsets a target property's original value by a specified
 ## target value, before returning it to its original value.
@@ -516,6 +674,7 @@ func _preset_slide(tween: Tween, params: Dictionary):
 ## - nudge_ease: The easing mode used for the nudge animation. (Tween.EasingType)
 ## - return_trans: The transition type used for the return animation. (Tween.TransitionType)
 ## - return_ease: The easing mode used for the return animation. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_nudge(tween: Tween, params: Dictionary):
@@ -528,7 +687,8 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		"nudge_trans": Tween.TRANS_LINEAR,
 		"nudge_ease": Tween.EASE_IN_OUT,
 		"return_trans": Tween.TRANS_LINEAR,
-		"return_ease": Tween.EASE_IN_OUT
+		"return_ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -603,7 +763,7 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		0.0,
 		params["nudge_duration"] + params["return_duration"],
 		params["nudge_duration"] + params["return_duration"]
-	)
+	).set_delay(params["delay"])
 ## PRESET: SCALE
 ## Scales the target node towards a specified scale value.
 ##
@@ -613,6 +773,7 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_scale(tween: Tween, params: Dictionary):
@@ -621,7 +782,8 @@ func _preset_scale(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -643,7 +805,7 @@ func _preset_scale(tween: Tween, params: Dictionary):
 		"scale",
 		params["target_scale"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 ## PRESET: ROTATE
 ## Rotates the target node towards a specified angle.
 ##
@@ -654,6 +816,7 @@ func _preset_scale(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_rotate(tween: Tween, params: Dictionary):
@@ -665,7 +828,8 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -700,7 +864,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 		"rotation_degrees",
 		final_angle,
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 ## PRESET: FADE
 ## Gradually fade the target node's opacity into a specified opacity.
 ##
@@ -710,6 +874,7 @@ func _preset_rotate(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_fade(tween: Tween, params: Dictionary):
@@ -718,7 +883,8 @@ func _preset_fade(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -740,31 +906,38 @@ func _preset_fade(tween: Tween, params: Dictionary):
 		"modulate:a",
 		params["target_opacity"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 ## PRESET: ORBIT
 ## Makes the target node revolve around a specified center point.
 ##
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
 ## - center_point: The center position of the orbit (Vector2).
-## - radius: The distance between the target node and the orbit center (float).
+## - radius_x: The horizontal distance between the target node and the orbit center (float).
+## - radius_y: The vertical distance between the target node and the orbit center (float).
 ## - orbit_angle: The initial angle of the orbit in degrees (float).
 ## - rotation_speed_deg: The angular rotation speed in degrees per second (float).
 ## - duration: The animation duration in seconds.
+## - custom_interpolation: A custom curve resource used to control the interpolation. (Curve)
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
+## (NOTE: If you provide a custom_interpolation value, the function will ignore the trans and ease values
+## by default)
 ## (Operation Function)
 func _preset_orbit(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = [
-		"center_point", "radius", "orbit_angle",
+		"center_point", "radius_x", "radius_y", "orbit_angle",
 		"rotation_speed_deg", "duration"
 	]
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
+		"custom_interpolation": null,
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -783,28 +956,67 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 	# Calculate the total angular distance the target node will travel based on its rotation speed and animation duration
 	var rotation_distance = params["rotation_speed_deg"] * params["duration"]
 	
-	# Create a lambda function responsible for calculating and updating the target node's position throughout the orbit
-	var update_orbit = func(angle_degrees: float):
-		# Convert the current orbit angle from degrees into radians
-		var angle_radians = deg_to_rad(angle_degrees)
-	
-		# Calculate the target node's positional offset relative to the orbit's center point
-		var orbit_offset = Vector2(
-			cos(angle_radians),
-			sin(angle_radians)
-		) * params["radius"]
-	
-		# Apply the calculated orbit position to the target node
-		params["target_node"].position = params["center_point"] + orbit_offset
-	
-	# Animate the orbit angle from its initial value to the calculated final angle
-	# (This ensures that each loop follows the same orbital path)
-	tween.tween_method(
-		update_orbit,
-		params["orbit_angle"],
-		params["orbit_angle"] + rotation_distance,
-		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	# If no custom interpolation is provided
+	if params["custom_interpolation"] == null:
+		# Create a lambda function for calculating and updating the target node's position throughout the orbit
+		var update_orbit = func(angle_degrees: float):
+			# Convert the current orbit angle from degrees into radians
+			var angle_radians = deg_to_rad(angle_degrees)
+		
+			# Calculate the target node's positional offset relative to the orbit's center point
+			var orbit_offset = Vector2(
+				cos(angle_radians) * params["radius_x"],
+				sin(angle_radians) * params["radius_y"]
+			)
+		
+			# Apply the calculated orbit position to the target node
+			params["target_node"].position = params["center_point"] + orbit_offset
+		
+		# Animate the orbit angle from its initial value to the calculated final angle
+		# (This ensures that each loop follows the same orbital path)
+		tween.tween_method(
+			update_orbit,
+			params["orbit_angle"],
+			params["orbit_angle"] + rotation_distance,
+			params["duration"]
+		).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
+	# If a custom interpolation is provided
+	else:
+		# Create a lambda function for calculating and updating the target node's position throughout the orbit
+		# throughout the custom interpolation
+		var update_orbit_custom = func(elapsed_time: float):
+			# Turn the elapsed time into a normalized value (0.0-1.0)
+			var normalized_time = elapsed_time / params["duration"]
+			
+			# Sample the custom interpolation curve to determine the interpolation progress
+			var interpolation_progress = params["custom_interpolation"].sample_baked(normalized_time)
+			
+			# Calculate the current angular value of the orbit
+			var angle_degrees = lerp(
+				params["orbit_angle"], 
+				params["orbit_angle"] + rotation_distance, 
+				interpolation_progress
+			)
+			# Convert the current orbit angle from degrees into radians
+			var angle_radians = deg_to_rad(angle_degrees)
+			
+			# Calculate the target node's positional offset relative to the orbit's center point
+			var orbit_offset = Vector2(
+				cos(angle_radians) * params["radius_x"],
+				sin(angle_radians) * params["radius_y"]
+			)
+			
+			# Apply the calculated orbit position to the target node
+			params["target_node"].position = params["center_point"] + orbit_offset
+		
+		# Animate the progress of the custom interpolation curve from start to finish
+		# (This ensures that each loop follows the same orbital path)
+		tween.tween_method(
+			update_orbit_custom,
+			0.0,
+			params["duration"],
+			params["duration"]
+		).set_delay(params["delay"])
 ## PRESET: SHAKE
 ## Applies a shaking animation by repeatedly offsetting the target node's target property value.
 ##
@@ -816,6 +1028,7 @@ func _preset_orbit(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - decay_trans: The transition type applied to the decay. (Tween.TransitionType)
 ## - decay_ease: The ease type applied to the decay. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_shake(tween: Tween, params: Dictionary):
@@ -827,7 +1040,8 @@ func _preset_shake(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"decay_trans": Tween.TRANS_LINEAR,
-		"decay_ease": Tween.EASE_IN_OUT
+		"decay_ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -906,7 +1120,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 		0.0,
 		params["duration"],
 		params["duration"]
-	)
+	).set_delay(params["delay"])
 ## PRESET: WAVE
 ## Applies a periodic, sine-shaped offset to a specified property of the target node
 ##
@@ -919,6 +1133,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 ## - duration: Determines how long the sine wave runs.
 ## - trans: The transition type used when the wave is being interpolated. (Tween.TransitionType)
 ## - ease: The easing mode used used when the wave is being interpolated. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_wave(tween: Tween, params: Dictionary):
@@ -931,7 +1146,8 @@ func _preset_wave(tween: Tween, params: Dictionary):
 	var optional_parameters = {
 		"start_phase": 0.0,
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -989,7 +1205,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 		0.0,
 		params["duration"],
 		params["duration"]
-	)
+	).set_delay(params["delay"])
 ## PRESET: FOLLOW PATH
 ## Moves a target node through a predefined path with a Path2D
 ## (NOTE: Follow Path does not restore or preserve's target node's original position
@@ -1006,6 +1222,7 @@ func _preset_wave(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_follow_path(tween: Tween, params: Dictionary):
@@ -1019,7 +1236,8 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 		"follow_rotation": false,
 		"wrap_around": false,
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -1102,7 +1320,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 		start_progress,
 		end_progress,
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 	
 	# Reset the previous position tracker to the path's current starting position
 	# This prevents the next loop from calculating its movement using the
@@ -1125,6 +1343,7 @@ func _preset_follow_path(tween: Tween, params: Dictionary):
 ## - duration: The animation duration in seconds.
 ## - trans: The transition type used by the tween. (Tween.TransitionType)
 ## - ease: The easing mode used by the tween. (Tween.EasingType)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_change_property(tween: Tween, params: Dictionary):
@@ -1136,7 +1355,8 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 	# Define optional parameters and their default values when not specified
 	var optional_parameters = {
 		"trans": Tween.TRANS_LINEAR,
-		"ease": Tween.EASE_IN_OUT
+		"ease": Tween.EASE_IN_OUT,
+		"delay": 0.0
 	}
 	
 	# Validate that all required parameters have been provided
@@ -1159,17 +1379,20 @@ func _preset_change_property(tween: Tween, params: Dictionary):
 		params["target_property"],
 		params["target_value"],
 		params["duration"]
-	).set_trans(params["trans"]).set_ease(params["ease"])
+	).set_trans(params["trans"]).set_ease(params["ease"]).set_delay(params["delay"])
 ## PRESET: EMIT
 ## Executes a specified callable when the animation timeline reaches this event.
 ##
 ## PARAMETERS:
 ## - target_callable: The callable to be executed.
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_emit(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_callable"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {"delay": 0.0}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -1178,11 +1401,15 @@ func _preset_emit(tween: Tween, params: Dictionary):
 			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Schedule the execution of the specified callable in the animation timeline
 	tween.tween_callback(
 		params["target_callable"]
-	)
+	).set_delay(params["delay"])
 ## PRESET: SNAP
 ## Snaps the target node's target property into the specified value.
 ##
@@ -1190,11 +1417,14 @@ func _preset_emit(tween: Tween, params: Dictionary):
 ## - target_node: The node that has the target property.
 ## - target_property: The property to snap to the specified value to.
 ## - target_value: The specified value for the snap.
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_snap(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_property", "target_value"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {"delay": 0.0}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -1203,6 +1433,10 @@ func _preset_snap(tween: Tween, params: Dictionary):
 			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Snap the target property to the specified value
 	tween.tween_callback(
@@ -1211,7 +1445,7 @@ func _preset_snap(tween: Tween, params: Dictionary):
 				params["target_property"],
 				params["target_value"]
 		)
-	)
+	).set_delay(params["delay"])
 ## PRESET: SNAP
 ## Instantly snaps a target property to a specified value and holds it there for a
 ## specified amount of duration before returning instantly to its original value.
@@ -1221,11 +1455,14 @@ func _preset_snap(tween: Tween, params: Dictionary):
 ## - target_property: The target property that will snap to the specified value before returning.
 ## - target_value: The specified value to snap and hold.
 ## - hold_duration: How long the property stays to the target value before returning to its original value.
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_hold(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
 	var required_parameters = ["target_property", "target_value", "hold_duration"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {"delay": 0.0}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -1234,6 +1471,10 @@ func _preset_hold(tween: Tween, params: Dictionary):
 			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the original value of the specified property before any modifications
 	var original_property_value = params["target_node"].get_indexed(params["target_property"])
@@ -1259,7 +1500,7 @@ func _preset_hold(tween: Tween, params: Dictionary):
 		0.0,
 		params["hold_duration"],
 		params["hold_duration"]
-	)
+	).set_delay(params["delay"])
 ## PRESET: CURVE
 ## Interpolates a node's property towards a specified target value using a
 ## custom interpolation curve.
@@ -1270,12 +1511,15 @@ func _preset_hold(tween: Tween, params: Dictionary):
 ## - target_property: The property to be interpolated.
 ## - target_value: The value to interpolate towards.
 ## - duration: How long the interpolation takes.
-## - custom_curve: The custom curve resource used to control the interpolation. (Curve)
+## - custom_interpolation: The custom curve resource used to control the interpolation. (Curve)
+## - delay: The time in seconds to wait before executing this keyframe.
 ##
 ## (Operation Function)
 func _preset_curve(tween: Tween, params: Dictionary):
 	# Define the parameters required for the animation to execute
-	var required_parameters = ["target_property", "target_value", "duration", "custom_curve"]
+	var required_parameters = ["target_property", "target_value", "duration", "custom_interpolation"]
+	# Define optional parameters and their default values when not specified
+	var optional_parameters = {"delay": 0.0}
 	
 	# Validate that all required parameters have been provided
 	for parameter in required_parameters:
@@ -1284,6 +1528,10 @@ func _preset_curve(tween: Tween, params: Dictionary):
 			"Please check if you've defined '%s' correctly!")
 			% parameter)
 			return
+	# Assign default values to optional parameters that haven't been specified
+	for parameter in optional_parameters:
+		if parameter not in params:
+			params[parameter] = optional_parameters[parameter]
 	
 	# Retrieve the original value of the specified property before any modifications
 	var original_property_value = params["target_node"].get_indexed(params["target_property"])
@@ -1300,7 +1548,7 @@ func _preset_curve(tween: Tween, params: Dictionary):
 		return
 	
 	# Ensure that the supplied curve is actually valid
-	if params["custom_curve"] == null or not is_instance_valid(params["custom_curve"]):
+	if params["custom_interpolation"] == null or not is_instance_valid(params["custom_interpolation"]):
 		push_error("[Toolkit]: Please supply a valid curve resource to the curve preset! " + 
 		"Skipping operation for now.")
 		return
@@ -1311,7 +1559,7 @@ func _preset_curve(tween: Tween, params: Dictionary):
 		# Turn the elapsed time into a normalized value (0.0-1.0)
 		var normalized_time = elapsed_time / params["duration"]
 		# Sample the custom curve to determine the interpolation progress
-		var curve_progress = params["custom_curve"].sample_baked(normalized_time)
+		var curve_progress = params["custom_interpolation"].sample_baked(normalized_time)
 		# Interpolate the target property using the calculated curve progress
 		params["target_node"].set_indexed(
 			params["target_property"],
@@ -1324,7 +1572,7 @@ func _preset_curve(tween: Tween, params: Dictionary):
 		0.0,
 		params["duration"],
 		params["duration"]
-	)
+	).set_delay(params["delay"])
 #endregion
 # ========================================
 
@@ -1756,4 +2004,14 @@ func _get_original_property_value(
 		"original_value": params["target_node"].get_indexed(preset_registry[preset]["target_property"])
 	}
 #endregion
+# ====================================
+
+# ========== UTILITIES ===============
+## UTILITIES:
+## Checks whether a specific animation ID is current active
+## (Utility Function)
+func is_animation_active(playback_id: String):
+	if active_animations.has(playback_id):
+		return true
+	return false
 # ====================================
