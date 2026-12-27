@@ -705,16 +705,16 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Store the resulting original property value
-	var original_property_value: Variant
+	var original_property_value: Dictionary = {"value": null}
 	
 	# Capture the current original value of the specified property before any modifications from this keyframe
 	tween.tween_callback(
 		func():
-			original_property_value = params["target_node"].get_indexed(params["target_property"])
+			original_property_value["value"] = params["target_node"].get_indexed(params["target_property"])
 	)
 	
 	# Ensure that the target property and the target value uses the same value type
-	if not typeof(original_property_value) == typeof(params["target_offset"]):
+	if not typeof(params["target_node"].get_indexed(params["target_property"])) == typeof(params["target_offset"]):
 		push_error("[Toolkit]: Whoops! It looks like the specified target value doesn't match " + 
 		"the type of the target property. " +
 		"Make sure both values use the same type!")
@@ -725,9 +725,9 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		# Track the current value
 		var current_value: Variant
 		# Calculate the target value reached after applying the nudge offset
-		var nudge_target_value = original_property_value + params["target_offset"]
+		var nudge_target_value = original_property_value["value"] + params["target_offset"]
 		# Calculate the offset required to return to the original value
-		var return_offset = original_property_value - nudge_target_value
+		var return_offset = original_property_value["value"] - nudge_target_value
 		
 		# Calculate the elapsed time within the nudge animation, clamped
 		# to its specified duration
@@ -739,7 +739,7 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		# HANDLE NUDGE
 		if elapsed_time <= params["nudge_duration"]:
 			current_value = Tween.interpolate_value(
-				original_property_value,
+				original_property_value["value"],
 				params["target_offset"],
 				elapsed_nudge,
 				params["nudge_duration"],
@@ -764,7 +764,7 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		)
 	
 	# Execute the nudge animation
-	tween.tween_method(
+	tween.parallel().tween_method(
 		do_nudge,
 		0.0,
 		params["nudge_duration"] + params["return_duration"],
@@ -1064,16 +1064,20 @@ func _preset_shake(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Store the resulting original property value
-	var original_property_value: Variant
+	var original_property_value: Dictionary = {"value": null}
 	
 	# Capture the current original value of the specified property before any modifications from this keyframe
 	tween.tween_callback(
 		func():
-			original_property_value = params["target_node"].get_indexed(params["target_property"])
+			original_property_value["value"] = params["target_node"].get_indexed(params["target_property"])
 	)
 	
 	# Ensure that the target property's value is numeric
-	if not original_property_value is float and not original_property_value is int:
+	if not (
+		params["target_node"].get_indexed(params["target_property"]) is float 
+		or
+		params["target_node"].get_indexed(params["target_property"]) is int
+	):
 		push_error("[Toolkit]: Please ensure that the target property you specified for the shake preset " +
 		"contains a numeric value like a float or an integer! As the shake " +
 		"operation requires a number to calculate and apply randomized offsets. " +
@@ -1111,7 +1115,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 			# Apply the generated randomized shake offsets to the target property
 			params["target_node"].set_indexed(
 				params["target_property"], 
-				original_property_value + shake_offset
+				original_property_value["value"] + shake_offset
 			)
 	
 	# Create another lambda function responsible for updating the shared decay progress
@@ -1119,7 +1123,7 @@ func _preset_shake(tween: Tween, params: Dictionary):
 		decay_progress["value"] = progress
 	
 	# Animate the decay progress alongside the shake animation using the specified transition and easing
-	tween.tween_method(
+	tween.parallel().tween_method(
 		do_decay,
 		0.0,
 		1.0,
@@ -1176,16 +1180,20 @@ func _preset_wave(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Store the resulting original property value
-	var original_property_value: Variant
+	var original_property_value: Dictionary = {"value": null}
 	
 	# Capture the current original value of the specified property before any modifications from this keyframe
 	tween.tween_callback(
 		func():
-			original_property_value = params["target_node"].get_indexed(params["target_property"])
+			original_property_value["value"] = params["target_node"].get_indexed(params["target_property"])
 	)
 	
 	# Ensure that the target property's value is numeric
-	if not original_property_value is float and not original_property_value is int:
+	if not (
+		params["target_node"].get_indexed(params["target_property"]) is float 
+		or
+		params["target_node"].get_indexed(params["target_property"]) is int
+	):
 		push_error("[Toolkit]: Please ensure that the target property you specified for the wave preset " +
 		"contains a numeric value like a float or an integer! As the wave " +
 		"operation requires a number to apply the sine-shaped offset value. " +
@@ -1214,11 +1222,11 @@ func _preset_wave(tween: Tween, params: Dictionary):
 		# Apply the calculated offset to the target property's original value
 		params["target_node"].set_indexed(
 			params["target_property"], 
-			original_property_value + sine_offset
+			original_property_value["value"] + sine_offset
 		)
 	
 	# Animate the sine wave across its full duration
-	tween.tween_method(
+	tween.parallel().tween_method(
 		do_wave,
 		0.0,
 		params["duration"],
@@ -1495,12 +1503,12 @@ func _preset_hold(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Store the resulting original property value
-	var original_property_value: Variant
+	var original_property_value: Dictionary = {"value": null}
 	
 	# Capture the current original value of the specified property before any modifications from this keyframe
 	tween.tween_callback(
 		func():
-			original_property_value = params["target_node"].get_indexed(params["target_property"])
+			original_property_value["value"] = params["target_node"].get_indexed(params["target_property"])
 	)
 	
 	# Create a lambda function that handles the snap, holding, and return
@@ -1515,11 +1523,11 @@ func _preset_hold(tween: Tween, params: Dictionary):
 		else:
 			params["target_node"].set_indexed(
 				params["target_property"],
-				original_property_value
+				original_property_value["value"]
 			)
 	
 	# Execute the hold
-	tween.tween_method(
+	tween.parallel().tween_method(
 		do_hold,
 		0.0,
 		params["hold_duration"],
@@ -1558,16 +1566,16 @@ func _preset_curve(tween: Tween, params: Dictionary):
 			params[parameter] = optional_parameters[parameter]
 	
 	# Store the resulting original property value
-	var original_property_value: Variant
+	var original_property_value: Dictionary = {"value": null}
 	
 	# Capture the current original value of the specified property before any modifications from this keyframe
 	tween.tween_callback(
 		func():
-			original_property_value = params["target_node"].get_indexed(params["target_property"])
+			original_property_value["value"] = params["target_node"].get_indexed(params["target_property"])
 	)
 	
 	# Ensure that the target property is lerp-able
-	if not typeof(original_property_value) in [
+	if not typeof(params["target_node"].get_indexed(params["target_property"])) in [
 		TYPE_FLOAT, TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2I,
 		TYPE_VECTOR3, TYPE_VECTOR3I, TYPE_COLOR,
 	]:
@@ -1593,11 +1601,11 @@ func _preset_curve(tween: Tween, params: Dictionary):
 		# Interpolate the target property using the calculated curve progress
 		params["target_node"].set_indexed(
 			params["target_property"],
-			lerp(original_property_value, params["target_value"], curve_progress)
+			lerp(original_property_value["value"], params["target_value"], curve_progress)
 		)
 	
 	# Execute the interpolation
-	tween.tween_method(
+	tween.parallel().tween_method(
 		do_curve,
 		0.0,
 		params["duration"],
