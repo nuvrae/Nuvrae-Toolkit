@@ -226,7 +226,7 @@ class_name ToolkitAnimator
 ##
 ## IMPORTANT:
 ##
-## - The move, slide, and nudge presets use relative offsets.
+## - The slide and nudge presets use relative offsets while the move preset uses absolute position.
 ##
 ## - The change_property preset interpolates toward an explicitly
 ## specified target value rather than applying a relative offset.
@@ -573,7 +573,7 @@ const Builder = preload("res://addons/nuvraetoolkit/animator/builder.gd")
 # ========== PRESET FUNCTIONS ============
 #region PRESET FUNCTIONS
 ## PRESET: MOVE
-## Moves the target node into a specified position.
+## Moves the target node into a specified absolute position.
 ## 
 ## PARAMETERS:
 ## - target_node: The node that will be animated.
@@ -704,8 +704,14 @@ func _preset_nudge(tween: Tween, params: Dictionary):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the current original value of the specified property before any modifications
-	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	# Store the resulting original property value
+	var original_property_value: Variant
+	
+	# Capture the current original value of the specified property before any modifications from this keyframe
+	tween.tween_callback(
+		func():
+			original_property_value = params["target_node"].get_indexed(params["target_property"])
+	)
 	
 	# Ensure that the target property and the target value uses the same value type
 	if not typeof(original_property_value) == typeof(params["target_offset"]):
@@ -1057,8 +1063,14 @@ func _preset_shake(tween: Tween, params: Dictionary):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the current original value of the specified property before any modifications
-	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	# Store the resulting original property value
+	var original_property_value: Variant
+	
+	# Capture the current original value of the specified property before any modifications from this keyframe
+	tween.tween_callback(
+		func():
+			original_property_value = params["target_node"].get_indexed(params["target_property"])
+	)
 	
 	# Ensure that the target property's value is numeric
 	if not original_property_value is float and not original_property_value is int:
@@ -1163,8 +1175,14 @@ func _preset_wave(tween: Tween, params: Dictionary):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the current original value of the specified property before any modifications
-	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	# Store the resulting original property value
+	var original_property_value: Variant
+	
+	# Capture the current original value of the specified property before any modifications from this keyframe
+	tween.tween_callback(
+		func():
+			original_property_value = params["target_node"].get_indexed(params["target_property"])
+	)
 	
 	# Ensure that the target property's value is numeric
 	if not original_property_value is float and not original_property_value is int:
@@ -1446,7 +1464,7 @@ func _preset_snap(tween: Tween, params: Dictionary):
 				params["target_value"]
 		)
 	).set_delay(params["delay"])
-## PRESET: SNAP
+## PRESET: HOLD
 ## Instantly snaps a target property to a specified value and holds it there for a
 ## specified amount of duration before returning instantly to its original value.
 ##
@@ -1476,8 +1494,14 @@ func _preset_hold(tween: Tween, params: Dictionary):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the original value of the specified property before any modifications
-	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	# Store the resulting original property value
+	var original_property_value: Variant
+	
+	# Capture the current original value of the specified property before any modifications from this keyframe
+	tween.tween_callback(
+		func():
+			original_property_value = params["target_node"].get_indexed(params["target_property"])
+	)
 	
 	# Create a lambda function that handles the snap, holding, and return
 	var do_hold = func(elapsed_time: float):
@@ -1533,8 +1557,14 @@ func _preset_curve(tween: Tween, params: Dictionary):
 		if parameter not in params:
 			params[parameter] = optional_parameters[parameter]
 	
-	# Retrieve the original value of the specified property before any modifications
-	var original_property_value = params["target_node"].get_indexed(params["target_property"])
+	# Store the resulting original property value
+	var original_property_value: Variant
+	
+	# Capture the current original value of the specified property before any modifications from this keyframe
+	tween.tween_callback(
+		func():
+			original_property_value = params["target_node"].get_indexed(params["target_property"])
+	)
 	
 	# Ensure that the target property is lerp-able
 	if not typeof(original_property_value) in [
